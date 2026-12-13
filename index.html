@@ -154,6 +154,13 @@
       <label class="f" for="start">Começar em
         <input id="start" type="date">
       </label>
+      <label class="f" for="theme">Tema
+        <select id="theme">
+          <option value="auto">Automático (seguir o aparelho)</option>
+          <option value="light">Claro</option>
+          <option value="dark">Escuro</option>
+        </select>
+      </label>
       <p class="hint" id="planhint"></p>
       <div class="btns"><button class="btn ghost small" id="reset" type="button">Voltar para 1 ano, desde janeiro</button></div>
     </div>
@@ -340,6 +347,24 @@ function parseIso(s) { const p = s.split("-"); return new Date(+p[0], +p[1] - 1,
 function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12, 0, 0); }
 function daysInYear(y) { return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365; }
 
+// Tema: automático segue o aparelho; claro/escuro é escolha da pessoa e fica guardada.
+// No APK, o Android informa o tema do sistema em window.__temaSistema.
+function applyTheme(choice) {
+  const effective = choice === "auto"
+    ? (window.__temaSistema || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"))
+    : choice;
+  document.documentElement.dataset.theme = effective;
+}
+let themeChoice = "auto";
+try { themeChoice = localStorage.getItem("plano:theme") || "auto"; } catch (e) {}
+if (["auto", "light", "dark"].indexOf(themeChoice) < 0) themeChoice = "auto";
+applyTheme(themeChoice);
+if (window.matchMedia) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onSystemTheme = function () { if (themeChoice === "auto") applyTheme("auto"); };
+  if (mq.addEventListener) mq.addEventListener("change", onSystemTheme);
+}
+
 const mem = {};
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] == null ? null : mem[k]; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
@@ -511,6 +536,13 @@ $("#start").addEventListener("change", function () {
   S.start = this.value; S.year = parseIso(this.value).getFullYear(); S.days = daysForYears(S.start, S.years); saveSettings(); renderAll();
 });
 $("#reset").addEventListener("click", function () { S.years = 1; setYear(S.year); toast("Plano de 1 ano, desde janeiro"); });
+$("#theme").value = themeChoice;
+$("#theme").addEventListener("change", function () {
+  themeChoice = this.value;
+  try { localStorage.setItem("plano:theme", themeChoice); } catch (e) {}
+  applyTheme(themeChoice);
+  toast(themeChoice === "dark" ? "Tema escuro" : themeChoice === "light" ? "Tema claro" : "Tema automático");
+});
 $("#copy").addEventListener("click", function () {
   const ta = $("#code"); ta.select();
   const ok = function () { toast("Código copiado"); };

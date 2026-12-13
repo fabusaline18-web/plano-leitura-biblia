@@ -1,6 +1,6 @@
 // Service worker do Plano de Leitura da Bíblia.
 // Guarda os arquivos do aplicativo no aparelho para ele abrir sem internet.
-const CACHE = "plano-leitura-biblia-v2";
+const CACHE = "plano-leitura-biblia-v3";
 const ARQUIVOS = [
   "./",
   "./index.html",
