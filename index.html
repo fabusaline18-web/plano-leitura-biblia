@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#1f6f78">
 <meta name="description" content="Plano de leitura da Bíblia inteira em qualquer ano, com dias equilibrados pelo tamanho dos capítulos.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="launchericon-192x192.png">
+<link rel="apple-touch-icon" href="launchericon-192x192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -140,15 +140,19 @@
         <label class="f" for="year">Ano
           <input id="year" type="number" min="2000" max="2200" inputmode="numeric">
         </label>
-        <label class="f" for="days">Duração (dias)
-          <input id="days" type="number" min="240" max="730" inputmode="numeric">
+        <label class="f" for="years">Duração
+          <select id="years">
+            <option value="1">1 ano</option>
+            <option value="2">2 anos</option>
+            <option value="3">3 anos</option>
+          </select>
         </label>
       </div>
       <label class="f" for="start">Começar em
         <input id="start" type="date">
       </label>
       <p class="hint" id="planhint"></p>
-      <div class="btns"><button class="btn ghost small" id="reset" type="button">Voltar ao ano inteiro</button></div>
+      <div class="btns"><button class="btn ghost small" id="reset" type="button">Voltar para 1 ano, desde janeiro</button></div>
     </div>
   </details>
 
@@ -165,7 +169,7 @@
   </details>
 
   <div id="months"></div>
-  <p class="foot">As leituras seguem a ordem dos livros. O Salmo 119 é dividido em dois dias e um dia nunca mistura o fim de um livro com o começo de outro, a não ser que sejam livros curtos lidos por inteiro.</p>
+  <p class="foot">As leituras seguem a ordem dos livros. O Salmo 119 é dividido em partes conforme a duração do plano e um dia nunca mistura o fim de um livro com o começo de outro, a não ser que sejam livros curtos lidos por inteiro.</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -218,26 +222,42 @@ const BOOKS = [
 ["Apocalipse",[20,29,22,11,14,17,17,13,21,11,19,17,18,20,8,21,18,24,21,15,27,21]]
 ];
 
-// Um "átomo" é a menor unidade de leitura: um capítulo (o Salmo 119 vale dois átomos).
-const ATOMS = (function () {
+// Um "átomo" é a menor unidade de leitura: um capítulo.
+// O Salmo 119, com 176 versículos, é dividido em partes conforme a duração do plano,
+// sempre nos limites das estrofes de 8 versículos: 2 partes de 88 no plano de 1 ano,
+// 4 partes de 44 no de 2 anos e 6 partes de cerca de 30 no de 3 anos.
+function psalm119Parts(days) {
+  if (days > 800) return [[1, 32], [33, 64], [65, 96], [97, 128], [129, 160], [161, 176]];
+  if (days > 400) return [[1, 44], [45, 88], [89, 132], [133, 176]];
+  return [[1, 88], [89, 176]];
+}
+const atomsCache = {};
+function atomsFor(days) {
+  const parts = psalm119Parts(days), key = parts.length;
+  if (atomsCache[key]) return atomsCache[key];
   const out = [];
   BOOKS.forEach(function (b, bi) {
     const list = [];
     b[1].forEach(function (v, i) {
       const ci = i + 1;
       if (b[0] === "Salmos" && ci === 119) {
-        list.push({ lab: "119:1–88", v: 88, ci: ci, p: true });
-        list.push({ lab: "119:89–176", v: 88, ci: ci, p: true });
+        parts.forEach(function (pt) {
+          list.push({ lab: "119:" + pt[0] + "–" + pt[1], v: pt[1] - pt[0] + 1, ci: ci, p: true });
+        });
       } else list.push({ lab: String(ci), v: v, ci: ci, p: false });
     });
     list.forEach(function (a, k) { a.b = bi; a.first = k === 0; a.last = k === list.length - 1; out.push(a); });
   });
-  return out;
-})();
-const PRE = (function () { const p = [0]; ATOMS.forEach(function (a) { p.push(p[p.length - 1] + a.v); }); return p; })();
-const TOTAL_VERSES = PRE[PRE.length - 1];
+  const pre = [0];
+  out.forEach(function (a) { pre.push(pre[pre.length - 1] + a.v); });
+  atomsCache[key] = { atoms: out, pre: pre };
+  return atomsCache[key];
+}
+const TOTAL_VERSES = BOOKS.reduce(function (n, b) {
+  return n + b[1].reduce(function (m, v) { return m + v; }, 0);
+}, 0);
 
-function segLabel(i, j) {
+function segLabel(ATOMS, i, j) {
   const A = ATOMS.slice(i, j);
   const books = [];
   A.forEach(function (a) { if (books.indexOf(a.b) < 0) books.push(a.b); });
@@ -257,11 +277,13 @@ function segLabel(i, j) {
 }
 
 // Divide a Bíblia em "days" dias de tamanho parecido (em versículos).
-// Regras: capítulos inteiros e em ordem; Salmo 119 em dois dias; um dia ou fica dentro de um livro
-// ou junta livros inteiros (nunca fim de um livro + começo de outro).
+// Regras: capítulos inteiros e em ordem; Salmo 119 dividido conforme a duração;
+// um dia ou fica dentro de um livro ou junta livros inteiros
+// (nunca fim de um livro + começo de outro).
 const planCache = {};
 function planFor(days) {
   if (planCache[days]) return planCache[days];
+  const built = atomsFor(days), ATOMS = built.atoms, PRE = built.pre;
   const N = ATOMS.length, T = TOTAL_VERSES / days;
   const CAP = Math.max(150, Math.round(T * 1.75));
   const tr = [];
@@ -298,7 +320,7 @@ function planFor(days) {
   let j = N;
   for (let d = days; d >= 1; d--) { const i = bk[d][j]; segs.push([i, j]); j = i; }
   segs.reverse();
-  const plan = segs.map(function (s) { return { label: segLabel(s[0], s[1]), verses: PRE[s[1]] - PRE[s[0]] }; });
+  const plan = segs.map(function (s) { return { label: segLabel(ATOMS, s[0], s[1]), verses: PRE[s[1]] - PRE[s[0]] }; });
   planCache[days] = plan;
   return plan;
 }
@@ -320,16 +342,24 @@ function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return m
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
 
 const now = new Date();
-let S = { year: now.getFullYear(), start: "", days: 0 };
+let S = { year: now.getFullYear(), start: "", days: 0, years: 1 };
+// Quantos dias tem um plano de "years" anos começando em startIso (conta ano bissexto).
+function daysForYears(startIso, years) {
+  const d = parseIso(startIso);
+  const end = new Date(d.getFullYear() + years, d.getMonth(), d.getDate(), 12, 0, 0);
+  return Math.round((end - d) / 86400000);
+}
+function clampYears(y) { y = parseInt(y, 10); return (y >= 1 && y <= 3) ? y : 1; }
 try { const s = JSON.parse(lsGet("plano:settings") || "null"); if (s && s.start && s.days) S = s; } catch (e) {}
-if (!S.start) { S.year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(); S.start = S.year + "-01-01"; S.days = daysInYear(S.year); }
+if (!S.years) S.years = clampYears(Math.round((S.days || 365) / 365));
+if (!S.start) { S.year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(); S.start = S.year + "-01-01"; S.years = 1; S.days = daysForYears(S.start, S.years); }
 
 let done = new Set();
 function key() { return "plano:done:" + S.start + ":" + S.days; }
 function loadDone() { try { done = new Set(JSON.parse(lsGet(key()) || "[]")); } catch (e) { done = new Set(); } }
 function saveDone() { lsSet(key(), JSON.stringify(Array.from(done).sort(function (a, b) { return a - b; }))); $("#code").value = makeCode(); }
 function saveSettings() { lsSet("plano:settings", JSON.stringify(S)); }
-function makeCode() { return JSON.stringify({ s: S.start, n: S.days, d: Array.from(done).sort(function (a, b) { return a - b; }) }); }
+function makeCode() { return JSON.stringify({ s: S.start, n: S.days, a: S.years, d: Array.from(done).sort(function (a, b) { return a - b; }) }); }
 
 let toastT;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2200); }
@@ -448,14 +478,14 @@ function scrollToToday() {
 
 function renderAll() {
   const plan = planFor(S.days);
-  $("#year").value = S.year; $("#days").value = S.days; $("#start").value = S.start;
+  $("#year").value = S.year; $("#years").value = S.years; $("#start").value = S.start;
   if (!plan) {
     $("#today").textContent = "Não foi possível dividir a Bíblia em " + S.days + " dias com essas regras. Tente uma duração maior (a partir de uns 250 dias).";
     $("#months").textContent = ""; return;
   }
   const end = dateOf(S.days);
   $("#sub").textContent = "De " + parseIso(S.start).getDate() + " " + MON3[parseIso(S.start).getMonth()] + " " + parseIso(S.start).getFullYear() + " a " + end.getDate() + " " + MON3[end.getMonth()] + " " + end.getFullYear() + " · " + S.days + " dias";
-  $("#planhint").textContent = "A Bíblia tem 1.189 capítulos (" + TOTAL_VERSES.toLocaleString("pt-BR") + " versículos). Em " + S.days + " dias dá em média " + Math.round(TOTAL_VERSES / S.days) + " versículos por dia. Mudar o ano ou a duração cria um plano novo, cada um com o seu próprio progresso.";
+  $("#planhint").textContent = "A Bíblia tem 1.189 capítulos (" + TOTAL_VERSES.toLocaleString("pt-BR") + " versículos). Em " + (S.years === 1 ? "1 ano" : S.years + " anos") + " (" + S.days + " dias) dá em média " + Math.round(TOTAL_VERSES / S.days) + " versículos por dia. Mudar o ano ou a duração cria um plano novo, cada um com o seu próprio progresso.";
   loadDone();
   renderToday(plan); renderStats(plan); renderList(plan);
   $("#code").value = makeCode();
@@ -463,20 +493,21 @@ function renderAll() {
 
 function setYear(y) {
   if (!(y >= 2000 && y <= 2200)) return;
-  S = { year: y, start: y + "-01-01", days: daysInYear(y) };
+  S = { year: y, start: y + "-01-01", years: S.years || 1, days: 0 };
+  S.days = daysForYears(S.start, S.years);
   saveSettings(); renderAll();
 }
 $("#year").addEventListener("change", function () { setYear(parseInt(this.value, 10)); });
-$("#days").addEventListener("change", function () {
-  const n = parseInt(this.value, 10);
-  if (!(n >= 240 && n <= 730)) { toast("Use entre 240 e 730 dias"); this.value = S.days; return; }
-  S.days = n; saveSettings(); renderAll();
+$("#years").addEventListener("change", function () {
+  S.years = clampYears(this.value);
+  S.days = daysForYears(S.start, S.years);
+  saveSettings(); renderAll();
 });
 $("#start").addEventListener("change", function () {
   if (!this.value) return;
-  S.start = this.value; S.year = parseIso(this.value).getFullYear(); saveSettings(); renderAll();
+  S.start = this.value; S.year = parseIso(this.value).getFullYear(); S.days = daysForYears(S.start, S.years); saveSettings(); renderAll();
 });
-$("#reset").addEventListener("click", function () { setYear(S.year); toast("Plano do ano inteiro"); });
+$("#reset").addEventListener("click", function () { S.years = 1; setYear(S.year); toast("Plano de 1 ano, desde janeiro"); });
 $("#copy").addEventListener("click", function () {
   const ta = $("#code"); ta.select();
   const ok = function () { toast("Código copiado"); };
@@ -486,8 +517,8 @@ $("#copy").addEventListener("click", function () {
 $("#restore").addEventListener("click", function () {
   try {
     const o = JSON.parse($("#code").value);
-    if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 730) || !Array.isArray(o.d)) throw new Error("x");
-    S = { year: parseIso(o.s).getFullYear(), start: o.s, days: o.n };
+    if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 1200) || !Array.isArray(o.d)) throw new Error("x");
+    S = { year: parseIso(o.s).getFullYear(), start: o.s, days: o.n, years: o.a ? clampYears(o.a) : clampYears(Math.round(o.n / 365)) };
     lsSet("plano:done:" + o.s + ":" + o.n, JSON.stringify(o.d.filter(function (x) { return x >= 1 && x <= o.n; })));
     saveSettings(); renderAll(); toast("Progresso restaurado");
   } catch (e) { toast("Código inválido"); }

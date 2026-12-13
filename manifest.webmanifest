@@ -4,12 +4,12 @@
   "display": "standalone",
   "name": "Plano de Leitura da Bíblia",
   "orientation": "any",
-  "scope": "/",
+  "scope": ".",
   "short_name": "Bíblia",
-  "start_url": "/",
+  "start_url": ".",
   "theme_color": "#1f6f78",
   "description": "Plano de leitura da Bíblia para acompanhar a leitura diária e registrar o progresso.",
-  "id": "plano-leitura-biblia",
+  "id": ".",
   "icons": [
     {
       "src": "launchericon-192x192.png",
