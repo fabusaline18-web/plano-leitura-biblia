@@ -96,9 +96,12 @@
   .hint { font-size: .85rem; color: var(--muted); margin: 0; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  details.monthbox { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  details.monthbox > summary { cursor: pointer; padding: 14px 16px; min-height: 48px; list-style-position: inside; }
+  details.monthbox > .list { padding: 0 16px 10px; }
   h3.month {
-    font: 700 1.05rem var(--font-head); margin: 26px 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--line);
-    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font: 700 1.05rem var(--font-head); margin: 0; display: inline-flex; width: calc(100% - 24px);
+    justify-content: space-between; align-items: baseline; gap: 8px; vertical-align: middle;
   }
   h3.month small { font: 500 .8rem var(--font-body); color: var(--muted); }
   .list { display: block; }
@@ -457,11 +460,17 @@ function renderList(plan) {
     const day = i + 1, d = dateOf(day), mk = d.getFullYear() * 12 + d.getMonth();
     if (mk !== curMonth) {
       curMonth = mk;
+      const det = document.createElement("details"); det.className = "monthbox";
+      // Só o mês atual já vem aberto; os outros ficam fechados para a lista ficar compacta.
+      const hoje = new Date();
+      if (mk === hoje.getFullYear() * 12 + hoje.getMonth()) det.open = true;
+      const sum = document.createElement("summary");
       const h = document.createElement("h3"); h.className = "month";
       h.textContent = MONTHS[d.getMonth()] + " " + d.getFullYear();
       const sm = document.createElement("small"); sm.dataset.month = mk; h.appendChild(sm);
-      root.appendChild(h);
-      box = document.createElement("div"); box.className = "list"; root.appendChild(box);
+      sum.appendChild(h); det.appendChild(sum);
+      box = document.createElement("div"); box.className = "list"; det.appendChild(box);
+      root.appendChild(det);
     }
     const lab = document.createElement("label");
     lab.className = "day" + (done.has(day) ? " done" : "") + (day === cd ? " is-today" : "");
@@ -501,7 +510,11 @@ function toggle(day, val) {
 function scrollToToday() {
   const cd = currentDay();
   const el = document.getElementById("dia-" + Math.min(Math.max(cd, 1), S.days));
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (el) {
+    const det = el.closest("details.monthbox");
+    if (det) det.open = true;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 }
 
 function renderAll() {
