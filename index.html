@@ -157,6 +157,9 @@
       <label class="f" for="start">Começar em
         <input id="start" type="date">
       </label>
+      <label class="f" for="bibliaCount">Bíblias já lidas por inteiro antes deste aplicativo
+        <input id="bibliaCount" type="number" min="0" max="999" inputmode="numeric">
+      </label>
       <label class="f" for="theme">Tema
         <select id="theme">
           <option value="auto">Automático (seguir o aparelho)</option>
@@ -390,7 +393,20 @@ function key() { return "plano:done:" + S.start + ":" + S.days; }
 function loadDone() { try { done = new Set(JSON.parse(lsGet(key()) || "[]")); } catch (e) { done = new Set(); } }
 function saveDone() { lsSet(key(), JSON.stringify(Array.from(done).sort(function (a, b) { return a - b; }))); $("#code").value = makeCode(); }
 function saveSettings() { lsSet("plano:settings", JSON.stringify(S)); }
-function makeCode() { return JSON.stringify({ s: S.start, n: S.days, a: S.years, d: Array.from(done).sort(function (a, b) { return a - b; }) }); }
+// Registro de quantas vezes a Bíblia inteira já foi lida:
+// as de antes do aplicativo (número ajustável) + cada plano concluído aqui dentro.
+let bibliaBase = 0;
+try { bibliaBase = Math.max(0, parseInt(lsGet("plano:biblia-base") || "0", 10) || 0); } catch (e) {}
+let completedPlans = new Set();
+try { completedPlans = new Set(JSON.parse(lsGet("plano:completed-plans") || "[]")); } catch (e) {}
+function totalBibliaLida() { return bibliaBase + completedPlans.size; }
+function updateCompletedPlan() {
+  const k = S.start + ":" + S.days;
+  const before = completedPlans.size;
+  if (done.size >= S.days) completedPlans.add(k); else completedPlans.delete(k);
+  if (completedPlans.size !== before) lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
+}
+function makeCode() { return JSON.stringify({ s: S.start, n: S.days, a: S.years, b: bibliaBase, c: Array.from(completedPlans), d: Array.from(done).sort(function (a, b) { return a - b; }) }); }
 
 let toastT;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2200); }
@@ -435,13 +451,14 @@ function renderToday(plan) {
 }
 
 function renderStats(plan) {
+  updateCompletedPlan();
   let v = 0, tv = 0;
   plan.forEach(function (p, i) { tv += p.verses; if (done.has(i + 1)) v += p.verses; });
   const pct = tv ? Math.round(v * 100 / tv) : 0;
   $("#bar").style.width = pct + "%";
   $("#barwrap").setAttribute("aria-valuenow", pct);
   const st = $("#stats"); st.textContent = "";
-  [["", pct + "%"], [" dias lidos", done.size + " de " + S.days], [" versículos", v.toLocaleString("pt-BR") + " de " + tv.toLocaleString("pt-BR")]].forEach(function (x) {
+  [["", pct + "%"], [" dias lidos", done.size + " de " + S.days], [" versículos", v.toLocaleString("pt-BR") + " de " + tv.toLocaleString("pt-BR")], [totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro", String(totalBibliaLida())]].forEach(function (x) {
     const s = document.createElement("span"), b = document.createElement("b");
     b.textContent = x[1]; s.appendChild(b); s.appendChild(document.createTextNode(x[0])); st.appendChild(s);
   });
@@ -549,6 +566,15 @@ $("#start").addEventListener("change", function () {
   S.start = this.value; S.year = parseIso(this.value).getFullYear(); S.days = daysForYears(S.start, S.years); saveSettings(); renderAll();
 });
 $("#reset").addEventListener("click", function () { S.years = 1; setYear(S.year); toast("Plano de 1 ano, desde janeiro"); });
+$("#bibliaCount").value = bibliaBase;
+$("#bibliaCount").addEventListener("change", function () {
+  const n = parseInt(this.value, 10);
+  bibliaBase = (n >= 0 && n <= 999) ? n : 0;
+  this.value = bibliaBase;
+  lsSet("plano:biblia-base", String(bibliaBase));
+  renderStats(planFor(S.days));
+  toast("Registro atualizado: " + totalBibliaLida() + (totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro"));
+});
 $("#theme").value = themeChoice;
 $("#theme").addEventListener("change", function () {
   themeChoice = this.value;
@@ -567,6 +593,8 @@ $("#restore").addEventListener("click", function () {
     const o = JSON.parse($("#code").value);
     if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 1200) || !Array.isArray(o.d)) throw new Error("x");
     S = { year: parseIso(o.s).getFullYear(), start: o.s, days: o.n, years: o.a ? clampYears(o.a) : clampYears(Math.round(o.n / 365)) };
+    if (typeof o.b === "number" && o.b >= 0 && o.b <= 999) { bibliaBase = o.b; lsSet("plano:biblia-base", String(bibliaBase)); $("#bibliaCount").value = bibliaBase; }
+    if (Array.isArray(o.c)) { completedPlans = new Set(o.c.filter(function (x) { return typeof x === "string"; })); lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans))); }
     lsSet("plano:done:" + o.s + ":" + o.n, JSON.stringify(o.d.filter(function (x) { return x >= 1 && x <= o.n; })));
     saveSettings(); renderAll(); toast("Progresso restaurado");
   } catch (e) { toast("Código inválido"); }
