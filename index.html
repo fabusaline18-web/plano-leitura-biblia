@@ -74,6 +74,7 @@
     font: 600 1rem var(--font-body); min-height: 48px; padding: 0 18px; border-radius: 10px; cursor: pointer; width: 100%;
   }
   .btn.ghost { background: transparent; color: var(--accent); }
+  .btn.danger { background: transparent; color: var(--warn); border-color: var(--warn); }
   .btn.small { width: auto; min-height: 40px; font-size: .92rem; padding: 0 14px; }
   .btn:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   /* Progresso (porcentagem) sempre visível no topo ao rolar a lista. */
@@ -122,10 +123,10 @@
   #recovery { position: sticky; top: 8px; z-index: 6; background: var(--warn-soft); border: 1px solid var(--warn); border-radius: 12px; padding: 14px 16px; margin-top: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
   #recovery[hidden] { display: none; }
   .recovery-text { margin: 0 0 12px; font-weight: 600; }
-  dialog#whatsnew { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); max-width: min(92vw, 480px); padding: 20px; }
-  dialog#whatsnew::backdrop { background: rgba(0,0,0,.45); }
-  dialog#whatsnew h2 { font: 700 1.25rem var(--font-head); margin: 0 0 10px; }
-  dialog#whatsnew ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
+  dialog.app-dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); max-width: min(92vw, 480px); padding: 20px; }
+  dialog.app-dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog.app-dialog h2 { font: 700 1.25rem var(--font-head); margin: 0 0 10px; }
+  dialog.app-dialog ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
   .foot { color: var(--muted); font-size: .8rem; margin-top: 28px; text-align: center; }
   .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%);
     background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; max-width: 90vw; }
@@ -170,8 +171,10 @@
         <input id="start" type="date">
       </label>
       <label class="f" for="bibliaCount">Bíblias já lidas por inteiro antes deste aplicativo
-        <input id="bibliaCount" type="number" min="0" max="999" inputmode="numeric">
+        <input id="bibliaCount" type="number" min="-999" max="999" inputmode="numeric">
       </label>
+      <p class="hint" id="bibliaHint"></p>
+      <button class="btn ghost small" id="removeCompletion" type="button" hidden>Tirar 1 Bíblia do contador</button>
       <label class="f" for="theme">Tema
         <select id="theme">
           <option value="auto">Automático (seguir o aparelho)</option>
@@ -194,6 +197,8 @@
         </select>
       </label>
       <p class="hint" id="planhint"></p>
+      <button class="btn danger" id="restartPlan" type="button">Reiniciar o plano (apagar progresso e recomeçar)</button>
+      <p class="hint">Use se marcou leitura por engano: apaga as marcações deste plano e desfaz a conclusão dele no contador de Bíblias lidas. Não apaga tema, preferências nem as Bíblias lidas antes deste aplicativo.</p>
       <div class="btns"><button class="btn ghost small" id="reset" type="button">Voltar para 1 ano, desde janeiro</button><button class="btn ghost small" id="whatsnewBtn" type="button">O que há de novo</button></div>
     </div>
   </details>
@@ -213,15 +218,34 @@
   <div id="months"></div>
   <p class="foot">As leituras seguem a ordem dos livros. O Salmo 119 é dividido em partes conforme a duração do plano e um dia nunca mistura o fim de um livro com o começo de outro, a não ser que sejam livros curtos lidos por inteiro.</p>
 </div>
-<dialog id="whatsnew" aria-labelledby="whatsnewTitle">
-  <h2 id="whatsnewTitle">Novidades da atualização 2.0</h2>
+<dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
+  <h2 id="whatsnewTitle">Novidades da atualização 2.0.2</h2>
   <ul>
     <li><strong>Recuperação de atraso:</strong> se ficar dias sem marcar, o aplicativo pergunta se você já leu, se quer diluir o atraso nos próximos dias ou empurrar a data final mantendo seu ritmo.</li>
     <li><strong>Leitura clicável:</strong> toque na leitura do dia para abrir direto no JW Library, no capítulo certo. Sem internet, o plano continua funcionando normalmente.</li>
     <li><strong>Progresso do seu jeito:</strong> em “Ajustar o plano”, escolha ver a porcentagem da Bíblia, a do livro atual ou os números.</li>
+    <li><strong>Correção 2.0.1:</strong> em “Ajustar o plano” agora dá para reiniciar o plano e apagar marcações feitas por engano, desfazendo também a conclusão no contador de Bíblias lidas.</li>
+    <li><strong>Correções 2.0.2:</strong> o painel “Ajustar o plano” não fecha mais na sua cara ao rolar — ele só fecha sozinho depois que já saiu da tela. E se uma conclusão errada de outro plano tiver somado no contador, o botão “Tirar 1 Bíblia do contador” corrige isso sem apagar seu progresso.</li>
     <li><strong>Atraso grande, sem bronca:</strong> se ficar um tempo sem ler, o aplicativo oferece ajustar o plano para terminar no fim do ano que vem, com a leitura mais leve.</li>
   </ul>
   <button class="btn" id="whatsnewClose" type="button">Entendi</button>
+</dialog>
+<dialog class="app-dialog" id="restartDialog" aria-labelledby="restartTitle">
+  <h2 id="restartTitle">Reiniciar este plano?</h2>
+  <p>Isso apaga todas as marcações de leitura deste plano e, se ele estava marcado como concluído, tira esse +1 do contador de Bíblias lidas por inteiro.</p>
+  <p>Não apaga seu tema, suas preferências nem o número de Bíblias lidas antes deste aplicativo. Não dá para desfazer.</p>
+  <div class="btns">
+    <button class="btn ghost small" id="restartCancel" type="button">Cancelar</button>
+    <button class="btn small" id="restartConfirm" type="button">Sim, apagar e recomeçar</button>
+  </div>
+</dialog>
+<dialog class="app-dialog" id="removeCompletionDialog" aria-labelledby="removeCompletionTitle">
+  <h2 id="removeCompletionTitle">Tirar 1 Bíblia do contador?</h2>
+  <p id="removeCompletionText"></p>
+  <div class="btns">
+    <button class="btn ghost small" id="removeCompletionCancel" type="button">Cancelar</button>
+    <button class="btn small" id="removeCompletionConfirm" type="button">Sim, tirar 1 do contador</button>
+  </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -429,7 +453,7 @@ function planRange(days, i0, j0, nDays) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.0.2";
 const $ = function (s) { return document.querySelector(s); };
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -459,6 +483,7 @@ if (window.matchMedia) {
 const mem = {};
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] == null ? null : mem[k]; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
+function lsRemove(k) { try { localStorage.removeItem(k); } catch (e) {} delete mem[k]; }
 const hadExistingData = !!(lsGet("plano:settings") || lsGet("plano:biblia-base"));
 
 const now = new Date();
@@ -535,10 +560,10 @@ function saveSettings() { lsSet("plano:settings", JSON.stringify(S)); }
 
 // Registro de quantas vezes a Bíblia inteira já foi lida.
 let bibliaBase = 0;
-try { bibliaBase = Math.max(0, parseInt(lsGet("plano:biblia-base") || "0", 10) || 0); } catch (e) {}
+try { bibliaBase = Math.max(-999, Math.min(999, parseInt(lsGet("plano:biblia-base") || "0", 10) || 0)); } catch (e) {}
 let completedPlans = new Set();
 try { completedPlans = new Set(JSON.parse(lsGet("plano:completed-plans") || "[]")); } catch (e) {}
-function totalBibliaLida() { return bibliaBase + completedPlans.size; }
+function totalBibliaLida() { return Math.max(0, bibliaBase + completedPlans.size); }
 function readVerses() {
   let v = 0;
   atoms().forEach(function (a) { if (readCh.has(atomKey(a))) v += a.v; });
@@ -547,7 +572,10 @@ function readVerses() {
 function updateCompletedPlan() {
   const k = planKey(), before = completedPlans.size;
   if (readVerses() >= TOTAL_VERSES) completedPlans.add(k); else completedPlans.delete(k);
-  if (completedPlans.size !== before) lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
+  if (completedPlans.size !== before) {
+    lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
+    const codeEl = $("#code"); if (codeEl) codeEl.value = makeCode();
+  }
 }
 function makeCode() {
   return JSON.stringify({
@@ -808,6 +836,10 @@ function renderStats() {
     stat(daysRead + " de " + schedule.entries.length, " dias lidos");
   }
   stat(String(totalBibliaLida()), totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro");
+  const bh = $("#bibliaHint");
+  if (bh) bh.textContent = "Contador atual: " + totalBibliaLida() + " (" + bibliaBase + " antes do aplicativo + " + completedPlans.size + (completedPlans.size === 1 ? " plano concluído" : " planos concluídos") + " aqui). Se uma conclusão errada de outro plano tiver somado no contador, use o botão abaixo para tirar esse +1 — ou diminua o número acima para compensar, ele pode ficar negativo só para corrigir a conta.";
+  const rcBtn = $("#removeCompletion");
+  if (rcBtn) rcBtn.hidden = completedPlans.size === 0;
 
   const late = $("#late");
   late.textContent = "";
@@ -935,10 +967,11 @@ $("#reset").addEventListener("click", function () { S.years = 1; setYear(S.year)
 $("#bibliaCount").value = bibliaBase;
 $("#bibliaCount").addEventListener("change", function () {
   const n = parseInt(this.value, 10);
-  bibliaBase = (n >= 0 && n <= 999) ? n : 0;
+  bibliaBase = (n >= -999 && n <= 999) ? n : 0;
   this.value = bibliaBase;
   lsSet("plano:biblia-base", String(bibliaBase));
   renderStats();
+  $("#code").value = makeCode();
   toast("Registro atualizado: " + totalBibliaLida() + (totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro"));
 });
 $("#theme").value = themeChoice;
@@ -958,6 +991,74 @@ $("#recoveryPref").addEventListener("change", function () {
   lsSet("plano:recovery-pref", recoveryPref);
   renderRecovery();
 });
+function restartPlan() {
+  readCh = new Set();
+  schedule = baseSchedule();
+  completedPlans.delete(planKey());
+  lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
+  lsRemove(oldDoneKey());
+  saveState();
+  renderAll();
+  toast("Plano reiniciado: progresso apagado e contador corrigido");
+}
+$("#restartPlan").addEventListener("click", function () {
+  const dlg = $("#restartDialog");
+  if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+  else dlg.setAttribute("open", "");
+});
+$("#restartCancel").addEventListener("click", function () {
+  const dlg = $("#restartDialog");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
+});
+$("#restartConfirm").addEventListener("click", function () {
+  const dlg = $("#restartDialog");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
+  restartPlan();
+});
+// Tirar uma conclusão registrada do contador, sem apagar o progresso atual.
+// Serve quando a conclusão errada ficou registrada sob outra configuração de
+// plano (outro ano/data/duração), caso em que reiniciar o plano atual não a alcança.
+function completionToRemove() {
+  const cur = planKey();
+  let other = null;
+  completedPlans.forEach(function (k) { if (other === null && k !== cur) other = k; });
+  if (other !== null) return other;
+  // Só restou a conclusão do plano atual. Se ele está completo de verdade, ela
+  // voltaria sozinha ao redesenhar a tela; nesse caso não se remove por aqui
+  // (desmarcar um dia ou reiniciar o plano já desfaz a conclusão).
+  if (completedPlans.has(cur) && readVerses() < TOTAL_VERSES) return cur;
+  return null;
+}
+function removeOneCompletion() {
+  const k = completionToRemove();
+  if (k === null) return false;
+  completedPlans.delete(k);
+  lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
+  renderStats();
+  $("#code").value = makeCode();
+  toast("Pronto: contador corrigido para " + totalBibliaLida() + (totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro"));
+  return true;
+}
+function closeRemoveCompletionDialog() {
+  const dlg = $("#removeCompletionDialog");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
+}
+$("#removeCompletion").addEventListener("click", function () {
+  const dlg = $("#removeCompletionDialog");
+  const canRemove = completionToRemove() !== null;
+  $("#removeCompletionText").textContent = canRemove
+    ? "Isso tira 1 do contador de Bíblias lidas por inteiro (de " + totalBibliaLida() + " para " + Math.max(0, totalBibliaLida() - 1) + "), corrigindo uma conclusão registrada por engano. Não apaga seu progresso atual nem suas marcações de leitura."
+    : "A única conclusão registrada é a deste plano, que está completo, então ela faz parte do contador. Se foi por engano, desmarque um dia na lista ou use “Reiniciar o plano” aqui em “Ajustar o plano” que o +1 sai do contador.";
+  $("#removeCompletionConfirm").hidden = !canRemove;
+  $("#removeCompletionCancel").textContent = canRemove ? "Cancelar" : "Entendi";
+  if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+  else dlg.setAttribute("open", "");
+});
+$("#removeCompletionCancel").addEventListener("click", closeRemoveCompletionDialog);
+$("#removeCompletionConfirm").addEventListener("click", function () {
+  closeRemoveCompletionDialog();
+  removeOneCompletion();
+});
 $("#copy").addEventListener("click", function () {
   const ta = $("#code"); ta.select();
   const ok = function () { toast("Código copiado"); };
@@ -969,7 +1070,7 @@ $("#restore").addEventListener("click", function () {
     const o = JSON.parse($("#code").value);
     if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 1500)) throw new Error("x");
     S = { year: parseIso(o.s).getFullYear(), start: o.s, days: o.n, years: o.a ? clampYears(o.a) : clampYears(Math.round(o.n / 365)) };
-    if (typeof o.b === "number" && o.b >= 0 && o.b <= 999) { bibliaBase = o.b; lsSet("plano:biblia-base", String(bibliaBase)); $("#bibliaCount").value = bibliaBase; }
+    if (typeof o.b === "number" && o.b >= -999 && o.b <= 999) { bibliaBase = o.b; lsSet("plano:biblia-base", String(bibliaBase)); $("#bibliaCount").value = bibliaBase; }
     if (Array.isArray(o.c)) { completedPlans = new Set(o.c.filter(function (x) { return typeof x === "string"; })); lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans))); }
     if (Array.isArray(o.ch)) {
       // Código novo (2.0): capítulos lidos.
@@ -990,19 +1091,35 @@ $("#restore").addEventListener("click", function () {
   } catch (e) { toast("Código inválido"); }
 });
 
-// O painel "Ajustar o plano" fecha sozinho ao rolar a página,
-// mas não enquanto a pessoa está mexendo nas opções dele.
+// O painel "Ajustar o plano" fecha sozinho apenas muito depois de já ter
+// desaparecido da tela ao rolar para baixo: o fim dele precisa estar mais de
+// uma altura de tela acima do topo (folga generosa de propósito). Assim a
+// pessoa consegue rolar até o fim do painel e usar as opções com calma, sem
+// ele fechar na cara. Na dúvida, demora mais a fechar, nunca fecha cedo.
+// Também nunca fecha enquanto a pessoa está mexendo nas opções.
+function panelForaDaTela(bottom, viewportHeight) {
+  const folga = Math.max(800, (viewportHeight || 0) + 200);
+  return bottom < -folga;
+}
 (function () {
   const panel = $("#settings");
-  let openScrollY = 0, lastInteract = 0;
-  panel.addEventListener("toggle", function () { if (panel.open) { openScrollY = window.scrollY; lastInteract = Date.now(); } });
+  let lastInteract = 0;
+  panel.addEventListener("toggle", function () { if (panel.open) lastInteract = Date.now(); });
   ["pointerdown", "focusin", "change", "input"].forEach(function (ev) {
-    panel.addEventListener(ev, function () { lastInteract = Date.now(); openScrollY = window.scrollY; });
+    panel.addEventListener(ev, function () { lastInteract = Date.now(); });
   });
   window.addEventListener("scroll", function () {
     if (!panel.open) return;
     if (Date.now() - lastInteract < 900) return;
-    if (Math.abs(window.scrollY - openScrollY) > 60) panel.open = false;
+    if (!panelForaDaTela(panel.getBoundingClientRect().bottom, window.innerHeight)) return;
+    // Fecha compensando a rolagem, para o conteúdo visível não dar um salto:
+    // o painel está acima da tela, então encolher a página deslocaria tudo.
+    // Se o navegador já compensou sozinho (scroll anchoring), não mexe de novo.
+    const yBefore = window.scrollY, hBefore = panel.offsetHeight;
+    panel.open = false;
+    const delta = hBefore - panel.offsetHeight;
+    const desired = Math.max(0, yBefore - delta);
+    if (Math.abs(window.scrollY - desired) > 1) window.scrollTo(0, desired);
   }, { passive: true });
 })();
 
@@ -1021,7 +1138,9 @@ $("#whatsnewBtn").addEventListener("click", showWhatsNew);
 
 renderAll();
 if (lsGet("plano:seen-version") !== APP_VERSION) {
-  if (hadExistingData) showWhatsNew();
+  // Quem já viu o pop-up da 2.0 ou da 2.0.1 não é incomodado de novo pelas
+  // correções seguintes; o texto atualizado fica em "O que há de novo".
+  if (hadExistingData && ["2.0", "2.0.1"].indexOf(lsGet("plano:seen-version")) < 0) showWhatsNew();
   else lsSet("plano:seen-version", APP_VERSION);
 }
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

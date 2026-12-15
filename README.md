@@ -11,6 +11,8 @@ Regras do plano:
 - Recuperação de atraso: o aplicativo pergunta se a pessoa já leu, quer diluir o atraso nos próximos dias ou empurrar a data final mantendo o ritmo; em atraso grande, oferece ajustar o plano para terminar no fim do ano seguinte, sem bronca
 - A leitura de cada dia é clicável e abre direto no JW Library (ou na Bíblia online do jw.org), no capítulo certo; sem internet, o plano continua funcionando normalmente
 - O progresso fica salvo no próprio aparelho, por capítulos lidos, com código para guardar e restaurar
+- Em “Ajustar o plano”, dá para reiniciar o plano apagando marcações feitas por engano e desfazendo a conclusão dele no contador de Bíblias lidas, sem apagar tema nem preferências
+- Se uma conclusão errada de outro plano somar no contador, o botão “Tirar 1 Bíblia do contador” em “Ajustar o plano” corrige a conta sem apagar o progresso atual; o painel só fecha sozinho depois que já saiu da tela ao rolar
 
 ## Como instalar no celular
 
