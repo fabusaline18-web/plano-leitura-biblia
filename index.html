@@ -78,7 +78,7 @@
   .btn:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   /* Progresso (porcentagem) sempre visível no topo ao rolar a lista. */
   #progress { position: sticky; top: 8px; z-index: 4; box-shadow: 0 4px 16px rgba(0,0,0,.10); }
-  label.day { scroll-margin-top: 180px; }
+  .day { scroll-margin-top: 220px; }
   .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
   .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
   .stats { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .92rem; }
@@ -105,17 +105,27 @@
   }
   h3.month small { font: 500 .8rem var(--font-body); color: var(--muted); }
   .list { display: block; }
-  label.day {
+  div.day {
     display: grid; grid-template-columns: 28px 78px minmax(0, 1fr); align-items: center; gap: 10px;
-    min-height: 52px; padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer;
-  }
-  label.day input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; }
-  label.day .d { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.2; }
-  label.day .d b { display: block; color: var(--fg); font-size: .95rem; }
-  label.day .r { overflow-wrap: anywhere; }
-  label.day.done .r { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
-  label.day.is-today { background: var(--accent-soft); border-radius: 8px; border-bottom-color: transparent; }
-  label.day.is-today .d b { color: var(--accent); }
+    min-height: 52px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  div.day input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; }
+  div.day .d { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  div.day .d b { display: block; color: var(--fg); font-size: .95rem; }
+  div.day .r { overflow-wrap: anywhere; }
+  div.day.done .r { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+  div.day.is-today { background: var(--accent-soft); border-radius: 8px; border-bottom-color: transparent; }
+  div.day.is-today .d b { color: var(--accent); }
+
+  a.reading-link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  a.reading-link:hover, a.reading-link:focus-visible { color: var(--accent); }
+  /* Aviso de atraso: fixo no topo, sem botão de fechar, sem trancar a tela. */
+  #recovery { position: sticky; top: 8px; z-index: 6; background: var(--warn-soft); border: 1px solid var(--warn); border-radius: 12px; padding: 14px 16px; margin-top: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+  #recovery[hidden] { display: none; }
+  .recovery-text { margin: 0 0 12px; font-weight: 600; }
+  dialog#whatsnew { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); max-width: min(92vw, 480px); padding: 20px; }
+  dialog#whatsnew::backdrop { background: rgba(0,0,0,.45); }
+  dialog#whatsnew h2 { font: 700 1.25rem var(--font-head); margin: 0 0 10px; }
+  dialog#whatsnew ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
   .foot { color: var(--muted); font-size: .8rem; margin-top: 28px; text-align: center; }
   .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%);
     background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; max-width: 90vw; }
@@ -129,6 +139,8 @@
     <h1>Plano de Leitura da Bíblia</h1>
     <p class="sub" id="sub">Capítulos equilibrados pelo tamanho</p>
   </header>
+
+  <section id="recovery" aria-live="polite" hidden></section>
 
   <section class="card today" id="today" aria-live="polite"></section>
 
@@ -167,8 +179,22 @@
           <option value="dark">Escuro</option>
         </select>
       </label>
+      <label class="f" for="progressMode">Como mostrar o progresso
+        <select id="progressMode">
+          <option value="plano">Porcentagem da Bíblia</option>
+          <option value="livro">Porcentagem do livro atual</option>
+          <option value="numeros">Números (dias e versículos)</option>
+        </select>
+      </label>
+      <label class="f" for="recoveryPref">Quando atrasar, prefiro
+        <select id="recoveryPref">
+          <option value="">Perguntar sempre</option>
+          <option value="diluir">Diluir o atraso</option>
+          <option value="empurrar">Empurrar a data final</option>
+        </select>
+      </label>
       <p class="hint" id="planhint"></p>
-      <div class="btns"><button class="btn ghost small" id="reset" type="button">Voltar para 1 ano, desde janeiro</button></div>
+      <div class="btns"><button class="btn ghost small" id="reset" type="button">Voltar para 1 ano, desde janeiro</button><button class="btn ghost small" id="whatsnewBtn" type="button">O que há de novo</button></div>
     </div>
   </details>
 
@@ -187,6 +213,16 @@
   <div id="months"></div>
   <p class="foot">As leituras seguem a ordem dos livros. O Salmo 119 é dividido em partes conforme a duração do plano e um dia nunca mistura o fim de um livro com o começo de outro, a não ser que sejam livros curtos lidos por inteiro.</p>
 </div>
+<dialog id="whatsnew" aria-labelledby="whatsnewTitle">
+  <h2 id="whatsnewTitle">Novidades da atualização 2.0</h2>
+  <ul>
+    <li><strong>Recuperação de atraso:</strong> se ficar dias sem marcar, o aplicativo pergunta se você já leu, se quer diluir o atraso nos próximos dias ou empurrar a data final mantendo seu ritmo.</li>
+    <li><strong>Leitura clicável:</strong> toque na leitura do dia para abrir direto no JW Library, no capítulo certo. Sem internet, o plano continua funcionando normalmente.</li>
+    <li><strong>Progresso do seu jeito:</strong> em “Ajustar o plano”, escolha ver a porcentagem da Bíblia, a do livro atual ou os números.</li>
+    <li><strong>Atraso grande, sem bronca:</strong> se ficar um tempo sem ler, o aplicativo oferece ajustar o plano para terminar no fim do ano que vem, com a leitura mais leve.</li>
+  </ul>
+  <button class="btn" id="whatsnewClose" type="button">Entendi</button>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -258,9 +294,9 @@ function atomsFor(days) {
       const ci = i + 1;
       if (b[0] === "Salmos" && ci === 119) {
         parts.forEach(function (pt) {
-          list.push({ lab: "119:" + pt[0] + "–" + pt[1], v: pt[1] - pt[0] + 1, ci: ci, p: true });
+          list.push({ lab: "119:" + pt[0] + "–" + pt[1], v: pt[1] - pt[0] + 1, ci: ci, p: true, vs: pt[0], ve: pt[1] });
         });
-      } else list.push({ lab: String(ci), v: v, ci: ci, p: false });
+      } else list.push({ lab: String(ci), v: v, ci: ci, p: false, vs: 1, ve: v });
     });
     list.forEach(function (a, k) { a.b = bi; a.first = k === 0; a.last = k === list.length - 1; out.push(a); });
   });
@@ -336,9 +372,56 @@ function planFor(days) {
   let j = N;
   for (let d = days; d >= 1; d--) { const i = bk[d][j]; segs.push([i, j]); j = i; }
   segs.reverse();
-  const plan = segs.map(function (s) { return { label: segLabel(ATOMS, s[0], s[1]), verses: PRE[s[1]] - PRE[s[0]] }; });
+  const plan = segs.map(function (s) { return { label: segLabel(ATOMS, s[0], s[1]), verses: PRE[s[1]] - PRE[s[0]], i: s[0], j: s[1] }; });
   planCache[days] = plan;
   return plan;
+}
+
+// Divide um trecho de átomos [i0, j0) em nDays dias equilibrados, com as mesmas
+// regras do plano (capítulos inteiros, sem misturar fim de livro com começo de
+// outro salvo livros curtos inteiros). Usado na diluição e no ajuste de plano.
+function planRange(days, i0, j0, nDays) {
+  const built = atomsFor(days), ATOMS = built.atoms, PRE = built.pre;
+  const N = j0 - i0;
+  if (nDays < 1 || nDays > N) return null;
+  const total = PRE[j0] - PRE[i0], T = total / nDays;
+  const CAP = Math.max(150, Math.round(T * 1.75));
+  const tr = [];
+  for (let i = i0; i < j0; i++) {
+    const res = [], b = ATOMS[i].b;
+    let j = i;
+    while (j < j0 && ATOMS[j].b === b && PRE[j + 1] - PRE[i] <= CAP) { res.push(j + 1); j++; }
+    if (ATOMS[i].first) {
+      j = i;
+      while (j < j0 && PRE[j + 1] - PRE[i] <= CAP) {
+        if (ATOMS[j].last && ATOMS[j].b > b && res.indexOf(j + 1) < 0) res.push(j + 1);
+        j++;
+      }
+    }
+    if (j === i && res.length === 0) res.push(i + 1);
+    tr.push(res);
+  }
+  const f = [], bk = [];
+  for (let d = 0; d <= nDays; d++) { f.push(new Float64Array(N + 1).fill(Infinity)); bk.push(new Int32Array(N + 1)); }
+  f[0][0] = 0;
+  for (let d = 0; d < nDays; d++) {
+    const fd = f[d], fn = f[d + 1], bn = bk[d + 1];
+    for (let li = 0; li < N; li++) {
+      const c = fd[li];
+      if (c === Infinity) continue;
+      const i = i0 + li, t = tr[li];
+      for (let q = 0; q < t.length; q++) {
+        const j = t[q], L = PRE[j] - PRE[i], x = L - T, cc = c + x * x;
+        if (cc < fn[j - i0]) { fn[j - i0] = cc; bn[j - i0] = li; }
+      }
+    }
+  }
+  if (f[nDays][N] === Infinity) return null;
+  const segs = [];
+  let lj = N;
+  for (let d = nDays; d >= 1; d--) { const li = bk[d][lj]; segs.push([i0 + li, i0 + lj]); lj = li; }
+  segs.reverse();
+  return segs;
 }
 //CORE>
 
@@ -346,12 +429,14 @@ function planFor(days) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
+const APP_VERSION = "2.0";
 const $ = function (s) { return document.querySelector(s); };
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 function parseIso(s) { const p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0); }
 function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12, 0, 0); }
-function daysInYear(y) { return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365; }
+function diffDays(a, b) { return Math.round((parseIso(a) - parseIso(b)) / 86400000); }
+function todayIso() { return iso(new Date()); }
 
 // Tema: automático segue o aparelho; claro/escuro é escolha da pessoa e fica guardada.
 // No APK, o Android informa o tema do sistema em window.__temaSistema.
@@ -374,10 +459,10 @@ if (window.matchMedia) {
 const mem = {};
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] == null ? null : mem[k]; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
+const hadExistingData = !!(lsGet("plano:settings") || lsGet("plano:biblia-base"));
 
 const now = new Date();
 let S = { year: now.getFullYear(), start: "", days: 0, years: 1 };
-// Quantos dias tem um plano de "years" anos começando em startIso (conta ano bissexto).
 function daysForYears(startIso, years) {
   const d = parseIso(startIso);
   const end = new Date(d.getFullYear() + years, d.getMonth(), d.getDate(), 12, 0, 0);
@@ -388,61 +473,298 @@ try { const s = JSON.parse(lsGet("plano:settings") || "null"); if (s && s.start 
 if (!S.years) S.years = clampYears(Math.round((S.days || 365) / 365));
 if (!S.start) { S.year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(); S.start = S.year + "-01-01"; S.years = 1; S.days = daysForYears(S.start, S.years); }
 
-let done = new Set();
-function key() { return "plano:done:" + S.start + ":" + S.days; }
-function loadDone() { try { done = new Set(JSON.parse(lsGet(key()) || "[]")); } catch (e) { done = new Set(); } }
-function saveDone() { lsSet(key(), JSON.stringify(Array.from(done).sort(function (a, b) { return a - b; }))); $("#code").value = makeCode(); }
+// ---------- Progresso por capítulos (2.0) ----------
+// O progresso é guardado pelos capítulos/trechos lidos, não pelo número do dia,
+// para a recuperação de atraso poder rearranjar os dias sem perder o fio.
+let readCh = new Set();
+let schedule = null; // { entries: [{d, i, j}], mode, recoveryUntil, undo }
+let recoveryPref = lsGet("plano:recovery-pref") || "";
+let progressMode = lsGet("plano:progress-mode") || "plano";
+if (["plano", "livro", "numeros"].indexOf(progressMode) < 0) progressMode = "plano";
+
+function atoms() { return atomsFor(S.days).atoms; }
+function pre() { return atomsFor(S.days).pre; }
+function atomKey(a) { return a.b + ":" + a.ci + (a.p ? ":" + a.vs + "-" + a.ve : ""); }
+function planKey() { return S.start + ":" + S.days; }
+function chaptersKey() { return "plano:chapters:" + planKey(); }
+function scheduleKey() { return "plano:schedule:" + planKey(); }
+function oldDoneKey() { return "plano:done:" + planKey(); }
+
+function baseSchedule() {
+  const plan = planFor(S.days);
+  if (!plan) return null;
+  return {
+    mode: "normal", recoveryUntil: null, undo: null,
+    entries: plan.map(function (p, idx) {
+      return { d: iso(addDays(parseIso(S.start), idx)), i: p.i, j: p.j };
+    })
+  };
+}
+
+function loadState() {
+  const plan = planFor(S.days);
+  readCh = new Set();
+  const savedCh = lsGet(chaptersKey());
+  if (savedCh) {
+    try { readCh = new Set(JSON.parse(savedCh).filter(function (x) { return typeof x === "string"; })); } catch (e) {}
+  } else if (plan) {
+    // Migração da versão antiga: dias marcados viram os capítulos daqueles dias.
+    try {
+      const oldDays = JSON.parse(lsGet(oldDoneKey()) || "[]");
+      const AT = atoms();
+      oldDays.forEach(function (day) {
+        const seg = plan[day - 1];
+        if (seg) for (let k = seg.i; k < seg.j; k++) readCh.add(atomKey(AT[k]));
+      });
+      if (oldDays.length) lsSet(chaptersKey(), JSON.stringify(Array.from(readCh)));
+    } catch (e) {}
+  }
+  schedule = null;
+  try {
+    const s = JSON.parse(lsGet(scheduleKey()) || "null");
+    if (s && Array.isArray(s.entries) && s.entries.length) schedule = s;
+  } catch (e) {}
+  if (!schedule) schedule = baseSchedule();
+}
+function saveState() {
+  lsSet(chaptersKey(), JSON.stringify(Array.from(readCh)));
+  if (schedule) lsSet(scheduleKey(), JSON.stringify(schedule));
+  const codeEl = $("#code"); if (codeEl) codeEl.value = makeCode();
+}
 function saveSettings() { lsSet("plano:settings", JSON.stringify(S)); }
-// Registro de quantas vezes a Bíblia inteira já foi lida:
-// as de antes do aplicativo (número ajustável) + cada plano concluído aqui dentro.
+
+// Registro de quantas vezes a Bíblia inteira já foi lida.
 let bibliaBase = 0;
 try { bibliaBase = Math.max(0, parseInt(lsGet("plano:biblia-base") || "0", 10) || 0); } catch (e) {}
 let completedPlans = new Set();
 try { completedPlans = new Set(JSON.parse(lsGet("plano:completed-plans") || "[]")); } catch (e) {}
 function totalBibliaLida() { return bibliaBase + completedPlans.size; }
+function readVerses() {
+  let v = 0;
+  atoms().forEach(function (a) { if (readCh.has(atomKey(a))) v += a.v; });
+  return v;
+}
 function updateCompletedPlan() {
-  const k = S.start + ":" + S.days;
-  const before = completedPlans.size;
-  if (done.size >= S.days) completedPlans.add(k); else completedPlans.delete(k);
+  const k = planKey(), before = completedPlans.size;
+  if (readVerses() >= TOTAL_VERSES) completedPlans.add(k); else completedPlans.delete(k);
   if (completedPlans.size !== before) lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
 }
-function makeCode() { return JSON.stringify({ s: S.start, n: S.days, a: S.years, b: bibliaBase, c: Array.from(completedPlans), d: Array.from(done).sort(function (a, b) { return a - b; }) }); }
-
-let toastT;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2200); }
-
-function dateOf(day) { return addDays(parseIso(S.start), day - 1); }
-function fmtLong(d) { return WD[d.getDay()] + ", " + d.getDate() + " de " + MONTHS[d.getMonth()].toLowerCase() + " de " + d.getFullYear(); }
-
-function currentDay() {
-  const t = parseIso(iso(new Date()));
-  const diff = Math.round((t - parseIso(S.start)) / 86400000);
-  return diff + 1; // pode ser <1 ou >days
+function makeCode() {
+  return JSON.stringify({
+    v: 2, s: S.start, n: S.days, a: S.years, b: bibliaBase,
+    c: Array.from(completedPlans), ch: Array.from(readCh),
+    sch: schedule, pref: recoveryPref, pm: progressMode
+  });
 }
 
-function renderToday(plan) {
-  const el = $("#today"), cd = currentDay();
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2600); }
+function fmtLong(d) { return WD[d.getDay()] + ", " + d.getDate() + " de " + MONTHS[d.getMonth()].toLowerCase() + " de " + d.getFullYear(); }
+
+// ---------- Leituras, links e estado de cada dia ----------
+function entryLabel(e) { return segLabel(atoms(), e.i, e.j); }
+function entryVerses(e) { const P = pre(); return P[e.j] - P[e.i]; }
+function entryRead(e) {
+  const AT = atoms();
+  for (let k = e.i; k < e.j; k++) if (!readCh.has(atomKey(AT[k]))) return false;
+  return true;
+}
+function entryPartial(e) {
+  const AT = atoms(); let any = false;
+  for (let k = e.i; k < e.j; k++) if (readCh.has(atomKey(AT[k]))) any = true;
+  return any && !entryRead(e);
+}
+function linkForAtom(a) {
+  const code = pad(a.b + 1) + String(a.ci).padStart(3, "0") + String(a.p ? a.vs : 0).padStart(3, "0");
+  return "https://www.jw.org/finder?pub=nwtsty&bible=" + code + "&wtlocale=T&srcid=share";
+}
+// Um link para cada trecho/livro do dia (ex.: "Obadias; Jonas" tem dois links).
+function renderReading(el, e) {
+  const AT = atoms();
   el.textContent = "";
-  const h = document.createElement("h2");
-  el.appendChild(h);
-  if (cd < 1) {
+  let k = e.i, first = true;
+  while (k < e.j) {
+    let m = k;
+    while (m + 1 < e.j && AT[m + 1].b === AT[k].b) m++;
+    if (!first) el.appendChild(document.createTextNode("; "));
+    const a = document.createElement("a");
+    a.href = linkForAtom(AT[k]);
+    a.target = "_blank"; a.rel = "noopener";
+    a.className = "reading-link";
+    a.textContent = segLabel(AT, k, m + 1);
+    a.title = "Abrir no JW Library / jw.org";
+    el.appendChild(a);
+    first = false; k = m + 1;
+  }
+}
+function missedEntries() {
+  const t = todayIso();
+  return schedule.entries
+    .map(function (e, idx) { return { e: e, idx: idx }; })
+    .filter(function (x) { return x.e.d < t && !entryRead(x.e); });
+}
+function todayIndex() {
+  const t = todayIso(), es = schedule.entries;
+  let idx = es.findIndex(function (e) { return e.d === t && !entryRead(e); });
+  if (idx < 0) idx = es.findIndex(function (e) { return e.d === t; });
+  if (idx < 0) idx = es.findIndex(function (e) { return e.d > t; });
+  if (idx < 0) idx = es.length - 1;
+  return idx;
+}
+
+// ---------- Recuperação de atraso ----------
+function markEntry(e, on) {
+  const AT = atoms();
+  for (let k = e.i; k < e.j; k++) { if (on) readCh.add(atomKey(AT[k])); else readCh.delete(atomKey(AT[k])); }
+}
+function chooseJaLi() {
+  missedEntries().forEach(function (x) { markEntry(x.e, true); });
+  schedule.mode = "normal"; schedule.recoveryUntil = null;
+  saveState(); renderAll(); toast("Dias marcados como lidos");
+}
+function chooseDiluir() {
+  const missed = missedEntries();
+  if (!missed.length) return;
+  recoveryPref = "diluir"; lsSet("plano:recovery-pref", recoveryPref);
+  const firstIdx = missed[0].idx;
+  const missedVerses = missed.reduce(function (n, x) { return n + entryVerses(x.e); }, 0);
+  const avg = TOTAL_VERSES / S.days;
+  let R = Math.max(1, Math.ceil((missedVerses / (avg / 3)) * 0.9));
+  const t = todayIso();
+  let segs = null, lastIdx = firstIdx;
+  for (let tries = 0; tries < 40; tries++) {
+    const until = iso(addDays(parseIso(t), R - 1));
+    lastIdx = firstIdx;
+    schedule.entries.forEach(function (e, idx) { if (idx >= firstIdx && e.d <= until) lastIdx = idx; });
+    const i0 = schedule.entries[firstIdx].i, j0 = schedule.entries[lastIdx].j;
+    if (R > j0 - i0) R = j0 - i0;
+    segs = planRange(S.days, i0, j0, R);
+    if (!segs) { R++; continue; }
+    const maxV = Math.max.apply(null, segs.map(function (s) { return pre()[s[1]] - pre()[s[0]]; }));
+    if (maxV <= avg * 1.45 || R >= 60) break;
+    R++;
+  }
+  if (!segs) { chooseEmpurrar(); return; }
+  const news = segs.map(function (s, k) { return { d: iso(addDays(parseIso(t), k)), i: s[0], j: s[1] }; });
+  schedule.entries.splice.apply(schedule.entries, [firstIdx, lastIdx - firstIdx + 1].concat(news));
+  schedule.mode = "diluir";
+  schedule.recoveryUntil = news[news.length - 1].d;
+  saveState(); renderAll();
+  toast("Atraso diluído nos próximos " + R + (R === 1 ? " dia" : " dias"));
+}
+function chooseEmpurrar() {
+  const missed = missedEntries();
+  if (!missed.length) return;
+  recoveryPref = "empurrar"; lsSet("plano:recovery-pref", recoveryPref);
+  const firstIdx = missed[0].idx;
+  let cursor = parseIso(todayIso());
+  for (let idx = firstIdx; idx < schedule.entries.length; idx++) {
+    const e = schedule.entries[idx];
+    if (entryRead(e)) continue;
+    e.d = iso(cursor);
+    cursor = addDays(cursor, 1);
+  }
+  schedule.mode = "empurrar"; schedule.recoveryUntil = null;
+  saveState(); renderAll();
+  toast("Data final empurrada, no seu ritmo");
+}
+function chooseAjustar() {
+  const missed = missedEntries();
+  if (!missed.length) return;
+  const firstIdx = missed[0].idx;
+  const i0 = schedule.entries[firstIdx].i;
+  const AT = atoms();
+  const end = new Date(new Date().getFullYear() + 1, 11, 31, 12, 0, 0);
+  let days = diffDays(iso(end), todayIso()) + 1;
+  if (days > AT.length - i0) days = AT.length - i0;
+  const segs = planRange(S.days, i0, AT.length, days);
+  if (!segs) { toast("Não foi possível ajustar agora"); return; }
+  schedule.undo = JSON.parse(JSON.stringify({ entries: schedule.entries, mode: schedule.mode, recoveryUntil: schedule.recoveryUntil }));
+  const t = todayIso();
+  const news = segs.map(function (s, k) { return { d: iso(addDays(parseIso(t), k)), i: s[0], j: s[1] }; });
+  schedule.entries = schedule.entries.slice(0, firstIdx).concat(news);
+  schedule.mode = "ajustado"; schedule.recoveryUntil = null;
+  saveState(); renderAll();
+  toast("Plano ajustado pra terminar no fim do ano que vem");
+}
+function undoAjuste() {
+  if (!schedule.undo) return;
+  schedule.entries = schedule.undo.entries;
+  schedule.mode = schedule.undo.mode;
+  schedule.recoveryUntil = schedule.undo.recoveryUntil;
+  schedule.undo = null;
+  saveState(); renderAll();
+  toast("Ajuste desfeito");
+}
+
+function renderRecovery() {
+  const el = $("#recovery");
+  el.textContent = "";
+  const missed = missedEntries();
+  if (!missed.length) { el.hidden = true; updateSticky(); return; }
+  el.hidden = false;
+  const n = missed.length;
+  const p = document.createElement("p"); p.className = "recovery-text";
+  const btns = document.createElement("div"); btns.className = "btns";
+  function addBtn(label, fn, primary) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = primary ? "btn small" : "btn ghost small";
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    btns.appendChild(b);
+  }
+  if (n >= 14) {
+    p.textContent = "Você ficou um tempo sem ler, e tá tudo bem. Quer que eu ajuste seu plano para terminar no fim do ano que vem? Assim a leitura continua suave, sem ficar pesada.";
+    addBtn("Já li", chooseJaLi, false);
+    addBtn("Ajustar o plano", chooseAjustar, true);
+  } else {
+    p.textContent = n === 1
+      ? "1 dia não marcado. Já leu, quer diluir o atraso ou empurrar a data final?"
+      : n + " dias não marcados. Já leu, quer diluir o atraso ou empurrar a data final?";
+    addBtn("Já li", chooseJaLi, false);
+    const diluirFirst = recoveryPref !== "empurrar";
+    if (diluirFirst) { addBtn("Diluir", chooseDiluir, recoveryPref === "diluir"); addBtn("Empurrar", chooseEmpurrar, false); }
+    else { addBtn("Empurrar", chooseEmpurrar, true); addBtn("Diluir", chooseDiluir, false); }
+  }
+  el.appendChild(p); el.appendChild(btns);
+  updateSticky();
+}
+function updateSticky() {
+  const rec = $("#recovery"), prog = $("#progress");
+  if (!rec.hidden) prog.style.top = (rec.offsetHeight + 16) + "px";
+  else prog.style.top = "8px";
+}
+
+// ---------- Telas ----------
+function renderToday() {
+  const el = $("#today");
+  el.textContent = "";
+  const h = document.createElement("h2"); el.appendChild(h);
+  const es = schedule.entries, t = todayIso();
+  if (t < es[0].d) {
     h.textContent = "Ainda não começou";
     const p = document.createElement("p"); p.className = "meta";
-    p.textContent = "O plano começa em " + fmtLong(parseIso(S.start)) + ". Primeira leitura: " + plan[0].label + ".";
+    p.textContent = "O plano começa em " + fmtLong(parseIso(es[0].d)) + ". Primeira leitura: ";
+    const span = document.createElement("span"); renderReading(span, es[0]); p.appendChild(span);
+    p.appendChild(document.createTextNode("."));
     el.appendChild(p); return;
   }
-  if (cd > S.days) {
+  const idx = todayIndex(), e = es[idx];
+  if (t > es[es.length - 1].d && entryRead(e)) {
     h.textContent = "Plano concluído";
     const p = document.createElement("p"); p.className = "meta";
-    p.textContent = "O período deste plano terminou em " + fmtLong(dateOf(S.days)) + ". Veja o progresso abaixo ou ajuste o ano para começar outro.";
+    p.textContent = "O período deste plano terminou em " + fmtLong(parseIso(es[es.length - 1].d)) + ". Veja o progresso abaixo ou ajuste o ano para começar outro.";
     el.appendChild(p); return;
   }
-  h.textContent = "Leitura de hoje · dia " + cd + " de " + S.days;
-  const r = document.createElement("p"); r.className = "reading"; r.textContent = plan[cd - 1].label;
-  const m = document.createElement("p"); m.className = "meta"; m.textContent = fmtLong(dateOf(cd)) + " · " + plan[cd - 1].verses + " versículos";
-  const b = document.createElement("button"); b.type = "button"; b.className = done.has(cd) ? "btn ghost" : "btn";
-  b.textContent = done.has(cd) ? "Lido ✓  (toque para desfazer)" : "Marcar como lido";
-  b.addEventListener("click", function () { toggle(cd); });
+  h.textContent = (e.d === t ? "Leitura de hoje" : e.d < t ? "Leitura pendente" : "Próxima leitura") + " · dia " + (idx + 1) + " de " + es.length;
+  const r = document.createElement("p"); r.className = "reading"; renderReading(r, e);
+  const m = document.createElement("p"); m.className = "meta";
+  m.textContent = fmtLong(parseIso(e.d)) + " · " + entryVerses(e) + " versículos · toque na leitura para abrir no JW Library";
+  const b = document.createElement("button"); b.type = "button";
+  const isRead = entryRead(e);
+  b.className = isRead ? "btn ghost" : "btn";
+  b.textContent = isRead ? "Lido ✓  (toque para desfazer)" : "Marcar como lido";
+  b.addEventListener("click", function () { toggleEntry(idx); });
   el.appendChild(r); el.appendChild(m); el.appendChild(b);
   const g = document.createElement("button"); g.type = "button"; g.className = "btn ghost small"; g.style.marginTop = "10px";
   g.textContent = "Ver na lista";
@@ -450,35 +772,72 @@ function renderToday(plan) {
   el.appendChild(g);
 }
 
-function renderStats(plan) {
-  updateCompletedPlan();
-  let v = 0, tv = 0;
-  plan.forEach(function (p, i) { tv += p.verses; if (done.has(i + 1)) v += p.verses; });
-  const pct = tv ? Math.round(v * 100 / tv) : 0;
-  $("#bar").style.width = pct + "%";
-  $("#barwrap").setAttribute("aria-valuenow", pct);
-  const st = $("#stats"); st.textContent = "";
-  [["", pct + "%"], [" dias lidos", done.size + " de " + S.days], [" versículos", v.toLocaleString("pt-BR") + " de " + tv.toLocaleString("pt-BR")], [totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro", String(totalBibliaLida())]].forEach(function (x) {
-    const s = document.createElement("span"), b = document.createElement("b");
-    b.textContent = x[1]; s.appendChild(b); s.appendChild(document.createTextNode(x[0])); st.appendChild(s);
-  });
-  const cd = currentDay(), late = $("#late");
-  let n = 0;
-  for (let d = 1; d < Math.min(cd, S.days + 1); d++) if (!done.has(d)) n++;
-  if (n > 0) { late.hidden = false; late.textContent = n === 1 ? "1 dia anterior ainda não marcado. Dá para ler junto com outro dia ou marcar quando terminar." : n + " dias anteriores ainda não marcados. Dá para ler junto com outros dias e marcar quando terminar."; }
-  else late.hidden = true;
+function currentBookProgress() {
+  const AT = atoms();
+  let bi = BOOKS.length - 1;
+  for (let k = 0; k < AT.length; k++) if (!readCh.has(atomKey(AT[k]))) { bi = AT[k].b; break; }
+  let total = 0, read = 0;
+  AT.forEach(function (a) { if (a.b === bi) { total += a.v; if (readCh.has(atomKey(a))) read += a.v; } });
+  return { name: BOOKS[bi][0], pct: total ? Math.round(read * 100 / total) : 100, read: read, total: total };
 }
 
-function renderList(plan) {
+function renderStats() {
+  updateCompletedPlan();
+  const v = readVerses();
+  const pctPlan = Math.round(v * 100 / TOTAL_VERSES);
+  const book = currentBookProgress();
+  const daysRead = schedule.entries.filter(entryRead).length;
+  let barPct = pctPlan;
+  if (progressMode === "livro") barPct = book.pct;
+  $("#bar").style.width = barPct + "%";
+  $("#barwrap").setAttribute("aria-valuenow", barPct);
+  const st = $("#stats"); st.textContent = "";
+  function stat(value, label) {
+    const s = document.createElement("span"), b = document.createElement("b");
+    b.textContent = value; s.appendChild(b); s.appendChild(document.createTextNode(label)); st.appendChild(s);
+  }
+  if (progressMode === "livro") {
+    stat(book.pct + "%", " de " + book.name);
+    stat(pctPlan + "%", " da Bíblia");
+  } else if (progressMode === "numeros") {
+    stat(pctPlan + "%", "");
+    stat(daysRead + " de " + schedule.entries.length, " dias lidos");
+    stat(v.toLocaleString("pt-BR") + " de " + TOTAL_VERSES.toLocaleString("pt-BR"), " versículos");
+  } else {
+    stat(pctPlan + "%", " da Bíblia");
+    stat(daysRead + " de " + schedule.entries.length, " dias lidos");
+  }
+  stat(String(totalBibliaLida()), totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro");
+
+  const late = $("#late");
+  late.textContent = "";
+  let msg = "";
+  if (schedule.mode === "diluir" && schedule.recoveryUntil && schedule.recoveryUntil >= todayIso()) {
+    const left = schedule.entries.filter(function (e) {
+      return e.d >= todayIso() && e.d <= schedule.recoveryUntil && !entryRead(e);
+    }).length;
+    if (left > 0) msg = "Recuperação do atraso: faltam " + left + (left === 1 ? " dia" : " dias") + " pra voltar à programação normal.";
+  }
+  if (msg) late.appendChild(document.createTextNode(msg));
+  if (schedule.undo) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn ghost small"; b.style.marginLeft = msg ? "10px" : "0";
+    b.textContent = "Desfazer ajuste";
+    b.addEventListener("click", undoAjuste);
+    late.appendChild(b);
+  }
+  late.hidden = !msg && !schedule.undo;
+}
+
+function renderList() {
   const root = $("#months"); root.textContent = "";
-  const cd = currentDay();
+  const t = todayIso();
   let curMonth = -1, box = null;
-  plan.forEach(function (p, i) {
-    const day = i + 1, d = dateOf(day), mk = d.getFullYear() * 12 + d.getMonth();
+  schedule.entries.forEach(function (e, idx) {
+    const d = parseIso(e.d), mk = d.getFullYear() * 12 + d.getMonth();
     if (mk !== curMonth) {
       curMonth = mk;
       const det = document.createElement("details"); det.className = "monthbox";
-      // Só o mês atual já vem aberto; os outros ficam fechados para a lista ficar compacta.
       const hoje = new Date();
       if (mk === hoje.getFullYear() * 12 + hoje.getMonth()) det.open = true;
       const sum = document.createElement("summary");
@@ -489,44 +848,48 @@ function renderList(plan) {
       box = document.createElement("div"); box.className = "list"; det.appendChild(box);
       root.appendChild(det);
     }
-    const lab = document.createElement("label");
-    lab.className = "day" + (done.has(day) ? " done" : "") + (day === cd ? " is-today" : "");
-    lab.id = "dia-" + day;
-    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = done.has(day);
-    cb.setAttribute("aria-label", "Dia " + day + ": " + p.label);
-    cb.addEventListener("change", function () { toggle(day, cb.checked); });
+    const row = document.createElement("div");
+    row.className = "day" + (entryRead(e) ? " done" : "") + (e.d === t ? " is-today" : "");
+    row.id = "dia-" + (idx + 1);
+    const cb = document.createElement("input"); cb.type = "checkbox";
+    cb.checked = entryRead(e); cb.indeterminate = entryPartial(e);
+    cb.setAttribute("aria-label", "Dia " + (idx + 1) + ": " + entryLabel(e));
+    cb.addEventListener("change", function () { toggleEntry(idx, cb.checked); });
     const dd = document.createElement("span"); dd.className = "d";
     const b = document.createElement("b"); b.textContent = d.getDate() + " " + MON3[d.getMonth()];
-    dd.appendChild(b); dd.appendChild(document.createTextNode(WD[d.getDay()] + " · dia " + day));
-    const r = document.createElement("span"); r.className = "r"; r.textContent = p.label;
-    lab.appendChild(cb); lab.appendChild(dd); lab.appendChild(r);
-    box.appendChild(lab);
+    dd.appendChild(b); dd.appendChild(document.createTextNode(WD[d.getDay()] + " · dia " + (idx + 1)));
+    const r = document.createElement("span"); r.className = "r"; renderReading(r, e);
+    row.appendChild(cb); row.appendChild(dd); row.appendChild(r);
+    box.appendChild(row);
   });
-  updateMonthCounts(plan);
+  updateMonthCounts();
 }
 
-function updateMonthCounts(plan) {
+function updateMonthCounts() {
   const cnt = {}, tot = {};
-  plan.forEach(function (p, i) {
-    const d = dateOf(i + 1), mk = d.getFullYear() * 12 + d.getMonth();
-    tot[mk] = (tot[mk] || 0) + 1; if (done.has(i + 1)) cnt[mk] = (cnt[mk] || 0) + 1;
+  schedule.entries.forEach(function (e) {
+    const d = parseIso(e.d), mk = d.getFullYear() * 12 + d.getMonth();
+    tot[mk] = (tot[mk] || 0) + 1; if (entryRead(e)) cnt[mk] = (cnt[mk] || 0) + 1;
   });
   document.querySelectorAll("small[data-month]").forEach(function (s) { const mk = s.dataset.month; s.textContent = (cnt[mk] || 0) + "/" + tot[mk] + " dias"; });
 }
 
-function toggle(day, val) {
-  const plan = planFor(S.days);
-  const on = val === undefined ? !done.has(day) : val;
-  if (on) done.add(day); else done.delete(day);
-  saveDone();
-  const row = document.getElementById("dia-" + day);
-  if (row) { row.classList.toggle("done", on); row.querySelector("input").checked = on; }
-  renderToday(plan); renderStats(plan); updateMonthCounts(plan);
+function toggleEntry(idx, val) {
+  const e = schedule.entries[idx];
+  const on = val === undefined ? !entryRead(e) : val;
+  markEntry(e, on);
+  saveState();
+  const row = document.getElementById("dia-" + (idx + 1));
+  if (row) {
+    row.classList.toggle("done", entryRead(e));
+    const cb = row.querySelector("input");
+    cb.checked = entryRead(e); cb.indeterminate = entryPartial(e);
+  }
+  renderRecovery(); renderToday(); renderStats(); updateMonthCounts();
 }
 
 function scrollToToday() {
-  const cd = currentDay();
-  const el = document.getElementById("dia-" + Math.min(Math.max(cd, 1), S.days));
+  const el = document.getElementById("dia-" + (todayIndex() + 1));
   if (el) {
     const det = el.closest("details.monthbox");
     if (det) det.open = true;
@@ -537,15 +900,18 @@ function scrollToToday() {
 function renderAll() {
   const plan = planFor(S.days);
   $("#year").value = S.year; $("#years").value = S.years; $("#start").value = S.start;
+  $("#progressMode").value = progressMode;
+  $("#recoveryPref").value = recoveryPref;
   if (!plan) {
-    $("#today").textContent = "Não foi possível dividir a Bíblia em " + S.days + " dias com essas regras. Tente uma duração maior (a partir de uns 250 dias).";
+    $("#today").textContent = "Não foi possível dividir a Bíblia em " + S.days + " dias com essas regras. Tente uma duração maior.";
     $("#months").textContent = ""; return;
   }
-  const end = dateOf(S.days);
-  $("#sub").textContent = "De " + parseIso(S.start).getDate() + " " + MON3[parseIso(S.start).getMonth()] + " " + parseIso(S.start).getFullYear() + " a " + end.getDate() + " " + MON3[end.getMonth()] + " " + end.getFullYear() + " · " + S.days + " dias";
+  loadState();
+  const es = schedule.entries;
+  const first = parseIso(es[0].d), end = parseIso(es[es.length - 1].d);
+  $("#sub").textContent = "De " + first.getDate() + " " + MON3[first.getMonth()] + " " + first.getFullYear() + " a " + end.getDate() + " " + MON3[end.getMonth()] + " " + end.getFullYear() + " · " + es.length + " dias";
   $("#planhint").textContent = "A Bíblia tem 1.189 capítulos (" + TOTAL_VERSES.toLocaleString("pt-BR") + " versículos). Em " + (S.years === 1 ? "1 ano" : S.years + " anos") + " (" + S.days + " dias) dá em média " + Math.round(TOTAL_VERSES / S.days) + " versículos por dia. Mudar o ano ou a duração cria um plano novo, cada um com o seu próprio progresso.";
-  loadDone();
-  renderToday(plan); renderStats(plan); renderList(plan);
+  renderRecovery(); renderToday(); renderStats(); renderList();
   $("#code").value = makeCode();
 }
 
@@ -572,7 +938,7 @@ $("#bibliaCount").addEventListener("change", function () {
   bibliaBase = (n >= 0 && n <= 999) ? n : 0;
   this.value = bibliaBase;
   lsSet("plano:biblia-base", String(bibliaBase));
-  renderStats(planFor(S.days));
+  renderStats();
   toast("Registro atualizado: " + totalBibliaLida() + (totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro"));
 });
 $("#theme").value = themeChoice;
@@ -581,6 +947,16 @@ $("#theme").addEventListener("change", function () {
   try { localStorage.setItem("plano:theme", themeChoice); } catch (e) {}
   applyTheme(themeChoice);
   toast(themeChoice === "dark" ? "Tema escuro" : themeChoice === "light" ? "Tema claro" : "Tema automático");
+});
+$("#progressMode").addEventListener("change", function () {
+  progressMode = this.value;
+  lsSet("plano:progress-mode", progressMode);
+  renderStats();
+});
+$("#recoveryPref").addEventListener("change", function () {
+  recoveryPref = this.value;
+  lsSet("plano:recovery-pref", recoveryPref);
+  renderRecovery();
 });
 $("#copy").addEventListener("click", function () {
   const ta = $("#code"); ta.select();
@@ -591,19 +967,67 @@ $("#copy").addEventListener("click", function () {
 $("#restore").addEventListener("click", function () {
   try {
     const o = JSON.parse($("#code").value);
-    if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 1200) || !Array.isArray(o.d)) throw new Error("x");
+    if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 1500)) throw new Error("x");
     S = { year: parseIso(o.s).getFullYear(), start: o.s, days: o.n, years: o.a ? clampYears(o.a) : clampYears(Math.round(o.n / 365)) };
     if (typeof o.b === "number" && o.b >= 0 && o.b <= 999) { bibliaBase = o.b; lsSet("plano:biblia-base", String(bibliaBase)); $("#bibliaCount").value = bibliaBase; }
     if (Array.isArray(o.c)) { completedPlans = new Set(o.c.filter(function (x) { return typeof x === "string"; })); lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans))); }
-    lsSet("plano:done:" + o.s + ":" + o.n, JSON.stringify(o.d.filter(function (x) { return x >= 1 && x <= o.n; })));
+    if (Array.isArray(o.ch)) {
+      // Código novo (2.0): capítulos lidos.
+      lsSet(chaptersKey(), JSON.stringify(o.ch.filter(function (x) { return typeof x === "string"; })));
+      if (o.sch && Array.isArray(o.sch.entries)) lsSet(scheduleKey(), JSON.stringify(o.sch));
+      if (typeof o.pref === "string") { recoveryPref = o.pref; lsSet("plano:recovery-pref", recoveryPref); }
+      if (typeof o.pm === "string") { progressMode = o.pm; lsSet("plano:progress-mode", progressMode); }
+    } else if (Array.isArray(o.d)) {
+      // Código antigo: dias marcados. Converte para capítulos, sem perder nada.
+      const plan = planFor(S.days), AT = atoms(), set = new Set();
+      o.d.forEach(function (day) {
+        const seg = plan && plan[day - 1];
+        if (seg) for (let k = seg.i; k < seg.j; k++) set.add(atomKey(AT[k]));
+      });
+      lsSet(chaptersKey(), JSON.stringify(Array.from(set)));
+    } else throw new Error("x");
     saveSettings(); renderAll(); toast("Progresso restaurado");
   } catch (e) { toast("Código inválido"); }
 });
 
+// O painel "Ajustar o plano" fecha sozinho ao rolar a página,
+// mas não enquanto a pessoa está mexendo nas opções dele.
+(function () {
+  const panel = $("#settings");
+  let openScrollY = 0, lastInteract = 0;
+  panel.addEventListener("toggle", function () { if (panel.open) { openScrollY = window.scrollY; lastInteract = Date.now(); } });
+  ["pointerdown", "focusin", "change", "input"].forEach(function (ev) {
+    panel.addEventListener(ev, function () { lastInteract = Date.now(); openScrollY = window.scrollY; });
+  });
+  window.addEventListener("scroll", function () {
+    if (!panel.open) return;
+    if (Date.now() - lastInteract < 900) return;
+    if (Math.abs(window.scrollY - openScrollY) > 60) panel.open = false;
+  }, { passive: true });
+})();
+
+// Pop-up de novidades: uma vez só na primeira abertura após atualizar.
+function showWhatsNew() {
+  const dlg = $("#whatsnew");
+  if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+  else dlg.setAttribute("open", "");
+}
+$("#whatsnewClose").addEventListener("click", function () {
+  lsSet("plano:seen-version", APP_VERSION);
+  const dlg = $("#whatsnew");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
+});
+$("#whatsnewBtn").addEventListener("click", showWhatsNew);
+
 renderAll();
+if (lsGet("plano:seen-version") !== APP_VERSION) {
+  if (hadExistingData) showWhatsNew();
+  else lsSet("plano:seen-version", APP_VERSION);
+}
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(function () {});
 }
+
 </script>
 </body>
 </html>
