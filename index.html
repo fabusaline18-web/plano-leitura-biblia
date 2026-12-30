@@ -106,6 +106,13 @@
   }
   h3.month small { font: 500 .8rem var(--font-body); color: var(--muted); }
   .list { display: block; }
+  .weeksep { margin: 14px 0 2px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .weeksep:first-child { margin-top: 4px; padding-top: 0; border-top: none; }
+  .bookhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 12px 0 2px; font: 700 1rem var(--font-head); }
+  .bookhead small { font: 500 .8rem var(--font-body); color: var(--muted); white-space: nowrap; }
+  .codelabel { font-size: .9rem; font-weight: 600; margin: 0; }
+  #backToday { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); z-index: 5; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  #backToday[hidden] { display: none; }
   div.day {
     display: grid; grid-template-columns: 28px 78px minmax(0, 1fr); align-items: center; gap: 10px;
     min-height: 52px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
@@ -123,7 +130,8 @@
   #recovery { position: sticky; top: 8px; z-index: 6; background: var(--warn-soft); border: 1px solid var(--warn); border-radius: 12px; padding: 14px 16px; margin-top: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
   #recovery[hidden] { display: none; }
   .recovery-text { margin: 0 0 12px; font-weight: 600; }
-  dialog.app-dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); max-width: min(92vw, 480px); padding: 20px; }
+  dialog.app-dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); max-width: min(92vw, 480px); max-height: min(88dvh, 720px); overflow-y: auto; padding: 20px; }
+  dialog.app-dialog h3 { font: 700 1rem var(--font-head); margin: 16px 0 6px; }
   dialog.app-dialog::backdrop { background: rgba(0,0,0,.45); }
   dialog.app-dialog h2 { font: 700 1.25rem var(--font-head); margin: 0 0 10px; }
   dialog.app-dialog ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
@@ -206,10 +214,15 @@
   <details class="box">
     <summary>Guardar ou restaurar o progresso</summary>
     <div class="inner">
-      <p class="hint">O progresso fica salvo só neste aparelho e neste navegador. Para passar para outro celular ou se proteger de uma limpeza de dados, copie o código abaixo e guarde (por exemplo, mandando para você mesmo). Para restaurar, cole o código e toque em Restaurar.</p>
-      <textarea id="code" aria-label="Código de progresso" spellcheck="false"></textarea>
+      <p class="hint">O progresso fica salvo só neste aparelho e neste navegador. Para passar para outro celular ou se proteger de uma limpeza de dados, copie o seu código e guarde (por exemplo, mandando para você mesmo).</p>
+      <p class="codelabel">Meu código (para guardar)</p>
+      <textarea id="code" aria-label="Meu código de progresso, para guardar" spellcheck="false" readonly></textarea>
       <div class="btns">
-        <button class="btn small" id="copy" type="button">Copiar código</button>
+        <button class="btn small" id="copy" type="button">Copiar meu código</button>
+      </div>
+      <p class="codelabel">Restaurar de outro aparelho</p>
+      <textarea id="restoreCode" aria-label="Cole aqui o código de outro aparelho" placeholder="Cole aqui o código do outro aparelho" spellcheck="false"></textarea>
+      <div class="btns">
         <button class="btn ghost small" id="restore" type="button">Restaurar</button>
       </div>
     </div>
@@ -219,13 +232,29 @@
   <p class="foot">As leituras seguem a ordem dos livros. O Salmo 119 é dividido em partes conforme a duração do plano e um dia nunca mistura o fim de um livro com o começo de outro, a não ser que sejam livros curtos lidos por inteiro.</p>
 </div>
 <dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
-  <h2 id="whatsnewTitle">Novidades da atualização 2.0.2</h2>
+  <h2 id="whatsnewTitle">O que há de novo</h2>
+  <h3>Atualização 2.1</h3>
+  <ul>
+    <li><strong>Sem internet, mais confiável:</strong> o aplicativo agora guarda os arquivos um por um no aparelho, tentando de novo os que falharem. Antes, se um arquivo falhasse na primeira abertura, nenhum ficava guardado.</li>
+    <li><strong>Porcentagem no mês e no livro:</strong> cada mês da lista e cada livro mostram quanto já foi lido deles.</li>
+    <li><strong>Semanas separadas:</strong> dentro de cada mês, as semanas aparecem separadas para achar o dia mais fácil.</li>
+    <li><strong>Voltar para hoje:</strong> rolou longe na lista? O botão “Leitura de hoje”, no canto da tela, volta direto para o dia certo.</li>
+    <li><strong>Restaurar sem confusão:</strong> o campo para colar o código de outro aparelho agora começa vazio, separado do seu código para guardar.</li>
+  </ul>
+  <h3>Atualização 2.0.2</h3>
+  <ul>
+    <li>O painel “Ajustar o plano” não fecha mais na sua cara ao rolar — ele só fecha sozinho depois que já saiu da tela.</li>
+    <li>Se uma conclusão errada de outro plano tiver somado no contador, o botão “Tirar 1 Bíblia do contador” corrige isso sem apagar seu progresso.</li>
+  </ul>
+  <h3>Atualização 2.0.1</h3>
+  <ul>
+    <li>Em “Ajustar o plano” dá para reiniciar o plano e apagar marcações feitas por engano, desfazendo também a conclusão no contador de Bíblias lidas.</li>
+  </ul>
+  <h3>Atualização 2.0</h3>
   <ul>
     <li><strong>Recuperação de atraso:</strong> se ficar dias sem marcar, o aplicativo pergunta se você já leu, se quer diluir o atraso nos próximos dias ou empurrar a data final mantendo seu ritmo.</li>
-    <li><strong>Leitura clicável:</strong> toque na leitura do dia para abrir direto no JW Library, no capítulo certo. Sem internet, o plano continua funcionando normalmente.</li>
+    <li><strong>Leitura clicável:</strong> toque na leitura do dia para abrir direto no JW Library, no capítulo certo.</li>
     <li><strong>Progresso do seu jeito:</strong> em “Ajustar o plano”, escolha ver a porcentagem da Bíblia, a do livro atual ou os números.</li>
-    <li><strong>Correção 2.0.1:</strong> em “Ajustar o plano” agora dá para reiniciar o plano e apagar marcações feitas por engano, desfazendo também a conclusão no contador de Bíblias lidas.</li>
-    <li><strong>Correções 2.0.2:</strong> o painel “Ajustar o plano” não fecha mais na sua cara ao rolar — ele só fecha sozinho depois que já saiu da tela. E se uma conclusão errada de outro plano tiver somado no contador, o botão “Tirar 1 Bíblia do contador” corrige isso sem apagar seu progresso.</li>
     <li><strong>Atraso grande, sem bronca:</strong> se ficar um tempo sem ler, o aplicativo oferece ajustar o plano para terminar no fim do ano que vem, com a leitura mais leve.</li>
   </ul>
   <button class="btn" id="whatsnewClose" type="button">Entendi</button>
@@ -247,6 +276,7 @@
     <button class="btn small" id="removeCompletionConfirm" type="button">Sim, tirar 1 do contador</button>
   </div>
 </dialog>
+<button class="btn small" id="backToday" type="button" hidden>Leitura de hoje</button>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -453,7 +483,7 @@ function planRange(days, i0, j0, nDays) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
-const APP_VERSION = "2.0.2";
+const APP_VERSION = "2.1";
 const $ = function (s) { return document.querySelector(s); };
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -864,11 +894,13 @@ function renderStats() {
 function renderList() {
   const root = $("#months"); root.textContent = "";
   const t = todayIso();
-  let curMonth = -1, box = null;
+  const AT = atoms();
+  let curMonth = -1, box = null, curWeek = null;
+  const seenBooks = new Set();
   schedule.entries.forEach(function (e, idx) {
     const d = parseIso(e.d), mk = d.getFullYear() * 12 + d.getMonth();
     if (mk !== curMonth) {
-      curMonth = mk;
+      curMonth = mk; curWeek = null;
       const det = document.createElement("details"); det.className = "monthbox";
       const hoje = new Date();
       if (mk === hoje.getFullYear() * 12 + hoje.getMonth()) det.open = true;
@@ -879,6 +911,24 @@ function renderList() {
       sum.appendChild(h); det.appendChild(sum);
       box = document.createElement("div"); box.className = "list"; det.appendChild(box);
       root.appendChild(det);
+    }
+    // Separação leve de semanas dentro do mês (semana começando no domingo).
+    const sunday = addDays(d, -d.getDay()), wk = iso(sunday);
+    if (wk !== curWeek) {
+      curWeek = wk;
+      const sep = document.createElement("div"); sep.className = "weeksep";
+      sep.textContent = "Semana de " + sunday.getDate() + " " + MON3[sunday.getMonth()];
+      box.appendChild(sep);
+    }
+    // Cabeçalho do livro onde ele começa na lista, com a porcentagem lida dele.
+    for (let k = e.i; k < e.j; k++) {
+      if (AT[k].first && !seenBooks.has(AT[k].b)) {
+        seenBooks.add(AT[k].b);
+        const bh = document.createElement("div"); bh.className = "bookhead";
+        bh.appendChild(document.createTextNode(BOOKS[AT[k].b][0]));
+        const bs = document.createElement("small"); bs.dataset.book = AT[k].b; bh.appendChild(bs);
+        box.appendChild(bh);
+      }
     }
     const row = document.createElement("div");
     row.className = "day" + (entryRead(e) ? " done" : "") + (e.d === t ? " is-today" : "");
@@ -897,13 +947,35 @@ function renderList() {
   updateMonthCounts();
 }
 
+function entryReadVerses(e) {
+  const AT = atoms(); let v = 0;
+  for (let k = e.i; k < e.j; k++) if (readCh.has(atomKey(AT[k]))) v += AT[k].v;
+  return v;
+}
 function updateMonthCounts() {
-  const cnt = {}, tot = {};
+  const cnt = {}, tot = {}, readV = {}, totV = {};
   schedule.entries.forEach(function (e) {
     const d = parseIso(e.d), mk = d.getFullYear() * 12 + d.getMonth();
     tot[mk] = (tot[mk] || 0) + 1; if (entryRead(e)) cnt[mk] = (cnt[mk] || 0) + 1;
+    totV[mk] = (totV[mk] || 0) + entryVerses(e);
+    readV[mk] = (readV[mk] || 0) + entryReadVerses(e);
   });
-  document.querySelectorAll("small[data-month]").forEach(function (s) { const mk = s.dataset.month; s.textContent = (cnt[mk] || 0) + "/" + tot[mk] + " dias"; });
+  document.querySelectorAll("small[data-month]").forEach(function (s) {
+    const mk = s.dataset.month;
+    const pct = totV[mk] ? Math.round((readV[mk] || 0) * 100 / totV[mk]) : 0;
+    s.textContent = (cnt[mk] || 0) + "/" + tot[mk] + " dias · " + pct + "%";
+  });
+  // Porcentagem de cada livro no cabeçalho dele na lista.
+  const bookRead = {}, bookTot = {};
+  atoms().forEach(function (a) {
+    bookTot[a.b] = (bookTot[a.b] || 0) + a.v;
+    if (readCh.has(atomKey(a))) bookRead[a.b] = (bookRead[a.b] || 0) + a.v;
+  });
+  document.querySelectorAll("small[data-book]").forEach(function (s) {
+    const b = s.dataset.book;
+    const pct = bookTot[b] ? Math.round((bookRead[b] || 0) * 100 / bookTot[b]) : 0;
+    s.textContent = pct + "% lido";
+  });
 }
 
 function toggleEntry(idx, val) {
@@ -1066,8 +1138,10 @@ $("#copy").addEventListener("click", function () {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fb); else fb();
 });
 $("#restore").addEventListener("click", function () {
+  const raw = $("#restoreCode").value.trim();
+  if (!raw) { toast("Cole o código do outro aparelho primeiro"); $("#restoreCode").focus(); return; }
   try {
-    const o = JSON.parse($("#code").value);
+    const o = JSON.parse(raw);
     if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 1500)) throw new Error("x");
     S = { year: parseIso(o.s).getFullYear(), start: o.s, days: o.n, years: o.a ? clampYears(o.a) : clampYears(Math.round(o.n / 365)) };
     if (typeof o.b === "number" && o.b >= -999 && o.b <= 999) { bibliaBase = o.b; lsSet("plano:biblia-base", String(bibliaBase)); $("#bibliaCount").value = bibliaBase; }
@@ -1087,7 +1161,7 @@ $("#restore").addEventListener("click", function () {
       });
       lsSet(chaptersKey(), JSON.stringify(Array.from(set)));
     } else throw new Error("x");
-    saveSettings(); renderAll(); toast("Progresso restaurado");
+    saveSettings(); renderAll(); $("#restoreCode").value = ""; toast("Progresso restaurado");
   } catch (e) { toast("Código inválido"); }
 });
 
@@ -1136,11 +1210,20 @@ $("#whatsnewClose").addEventListener("click", function () {
 });
 $("#whatsnewBtn").addEventListener("click", showWhatsNew);
 
+// Botão flutuante para voltar à leitura de hoje depois de rolar a lista.
+(function () {
+  const btn = $("#backToday");
+  btn.addEventListener("click", scrollToToday);
+  window.addEventListener("scroll", function () {
+    btn.hidden = window.scrollY < 600;
+  }, { passive: true });
+})();
+
 renderAll();
 if (lsGet("plano:seen-version") !== APP_VERSION) {
-  // Quem já viu o pop-up da 2.0 ou da 2.0.1 não é incomodado de novo pelas
-  // correções seguintes; o texto atualizado fica em "O que há de novo".
-  if (hadExistingData && ["2.0", "2.0.1"].indexOf(lsGet("plano:seen-version")) < 0) showWhatsNew();
+  // Quem já usava o aplicativo vê as novidades da 2.1 uma vez só;
+  // quem está chegando agora não recebe pop-up. Depois, fica em "O que há de novo".
+  if (hadExistingData) showWhatsNew();
   else lsSet("plano:seen-version", APP_VERSION);
 }
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

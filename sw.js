@@ -1,9 +1,16 @@
 // Service worker do Plano de Leitura da Bíblia.
 // Guarda os arquivos do aplicativo no aparelho para ele abrir sem internet.
-const CACHE = "plano-leitura-biblia-v8";
-const ARQUIVOS = [
-  "./",
-  "./index.html",
+//
+// 2.1: guarda arquivo por arquivo, com novas tentativas. Antes era
+// "tudo ou nada" (cache.addAll): se um único arquivo falhasse na primeira
+// abertura, nenhum ficava guardado e o aplicativo não abria sem internet.
+// Agora, um ícone que falhar não derruba o resto; só o essencial
+// (a página em si) precisa entrar — se nem ele entrar depois das
+// tentativas, a instalação falha e o navegador tenta de novo na
+// próxima abertura, em vez de ativar uma cópia quebrada.
+const CACHE = "plano-leitura-biblia-v9";
+const ESSENCIAIS = ["./", "./index.html"];
+const ARQUIVOS = ESSENCIAIS.concat([
   "./manifest.webmanifest",
   "./launchericon-48x48.png",
   "./launchericon-72x72.png",
@@ -11,13 +18,34 @@ const ARQUIVOS = [
   "./launchericon-144x144.png",
   "./launchericon-192x192.png",
   "./launchericon-512x512.png"
-];
+]);
+
+function guardarComTentativas(cache, url, tentativasRestantes) {
+  return cache.add(url).catch(function (erro) {
+    if (tentativasRestantes <= 1) throw erro;
+    return new Promise(function (resolve) { setTimeout(resolve, 400); })
+      .then(function () { return guardarComTentativas(cache, url, tentativasRestantes - 1); });
+  });
+}
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE)
-      .then(function (cache) { return cache.addAll(ARQUIVOS); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (cache) {
+      // Cada arquivo por si: a falha de um não cancela os outros.
+      return Promise.all(ARQUIVOS.map(function (url) {
+        return guardarComTentativas(cache, url, 3).then(
+          function () { return { url: url, ok: true }; },
+          function () { return { url: url, ok: false }; }
+        );
+      })).then(function (resultados) {
+        const essencialFaltando = resultados.some(function (r) {
+          return !r.ok && ESSENCIAIS.indexOf(r.url) >= 0;
+        });
+        if (essencialFaltando) {
+          throw new Error("arquivo essencial não guardado; tentar de novo na próxima abertura");
+        }
+      });
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -39,8 +67,11 @@ self.addEventListener("fetch", function (event) {
     caches.match(event.request, { ignoreSearch: true }).then(function (guardado) {
       if (guardado) return guardado;
       return fetch(event.request).then(function (resposta) {
-        const copia = resposta.clone();
-        caches.open(CACHE).then(function (cache) { cache.put(event.request, copia); });
+        // Só guarda respostas boas; erro do servidor não vira cópia "oficial".
+        if (resposta && resposta.ok) {
+          const copia = resposta.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(event.request, copia); });
+        }
         return resposta;
       }).catch(function () {
         if (event.request.mode === "navigate") return caches.match("./index.html");
