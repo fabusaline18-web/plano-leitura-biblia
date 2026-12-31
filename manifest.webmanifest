@@ -5,7 +5,7 @@
   "name": "Plano de Leitura da Bíblia",
   "orientation": "any",
   "scope": ".",
-  "short_name": "Bíblia",
+  "short_name": "Plano de Leitura da Bíblia",
   "start_url": ".",
   "theme_color": "#1f6f78",
   "description": "Plano de leitura da Bíblia para acompanhar a leitura diária e registrar o progresso.",

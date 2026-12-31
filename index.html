@@ -84,6 +84,15 @@
   .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
   .stats { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .92rem; }
   .stats b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  /* Mês e livro atuais: fixos no cartão do topo, um de cada vez (2.1.1).
+     Terminou um, ele sai e entra o próximo — não acumula na lista. */
+  .current { display: grid; gap: 7px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+  .current-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; font-size: .92rem; }
+  .current-row .who { color: var(--muted); overflow-wrap: anywhere; }
+  .current-row .who b { color: var(--fg); font-weight: 600; }
+  .current-row .pct { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .minibar { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .minibar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
   .late { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: .9rem; }
   details.box { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
   details.box > summary { cursor: pointer; padding: 14px 16px; font-weight: 600; min-height: 48px; list-style-position: inside; }
@@ -106,10 +115,15 @@
   }
   h3.month small { font: 500 .8rem var(--font-body); color: var(--muted); }
   .list { display: block; }
-  .weeksep { margin: 14px 0 2px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-  .weeksep:first-child { margin-top: 4px; padding-top: 0; border-top: none; }
-  .bookhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 12px 0 2px; font: 700 1rem var(--font-head); }
-  .bookhead small { font: 500 .8rem var(--font-body); color: var(--muted); white-space: nowrap; }
+  /* Faixa da semana bem perceptível nos dois temas (2.1.1): fundo tingido
+     da cor do aplicativo + barra lateral grossa, não um espacinho. */
+  .weeksep {
+    margin: 20px 0 6px; padding: 9px 12px;
+    background: var(--accent-soft); border-left: 5px solid var(--accent); border-radius: 8px;
+    color: var(--fg); font-size: .85rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  }
+  .weeksep:first-child { margin-top: 10px; }
+  .bookhead { margin: 12px 0 2px; font: 700 1rem var(--font-head); }
   .codelabel { font-size: .9rem; font-weight: 600; margin: 0; }
   #backToday { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); z-index: 5; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
   #backToday[hidden] { display: none; }
@@ -139,7 +153,7 @@
   .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%);
     background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; max-width: 90vw; }
   .toast.on { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { .bar > i, .toast { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .bar > i, .minibar > i, .toast { transition: none; } }
 </style>
 </head>
 <body>
@@ -157,6 +171,7 @@
     <h2>Seu progresso</h2>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="barwrap"><i id="bar"></i></div>
     <div class="stats" id="stats"></div>
+    <div class="current" id="currentProgress" aria-live="polite"></div>
     <div class="late" id="late" hidden></div>
   </section>
 
@@ -233,10 +248,17 @@
 </div>
 <dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
   <h2 id="whatsnewTitle">O que há de novo</h2>
+  <h3>Atualização 2.1.1</h3>
+  <ul>
+    <li><strong>100% só no fim de verdade:</strong> a porcentagem não mostra mais 100% faltando capítulos. Enquanto faltar leitura, ela para em 99,9% no máximo — e só chega a 100% quando a última leitura estiver marcada. Vale para a Bíblia inteira, para o mês e para o livro.</li>
+    <li><strong>Mês e livro atuais no topo:</strong> o progresso do mês e do livro saiu da lista e ficou fixo no cartão “Seu progresso”, no topo. Aparece só o mês atual e só o livro atual: terminou um, ele sai e entra o próximo, sem acumular.</li>
+    <li><strong>Semanas bem separadas:</strong> dentro de cada mês, cada semana agora começa com uma faixa colorida bem visível, no tema claro e no escuro.</li>
+    <li><strong>Nome e ícone novos:</strong> quem instalar pelo Chrome agora vê o nome completo, “Plano de Leitura da Bíblia”, e o ícone novo do livro com contorno verde-azulado. Quem já tinha instalado pode continuar vendo só “Bíblia” e o ícone antigo por um tempo, até o aparelho atualizar o nome e o ícone. Se não mudar e você quiser o nome novo, guarde seu código em “Guardar ou restaurar o progresso”, desinstale e instale de novo pelo link — depois restaure o código para não perder suas marcações.</li>
+  </ul>
   <h3>Atualização 2.1</h3>
   <ul>
     <li><strong>Sem internet, mais confiável:</strong> o aplicativo agora guarda os arquivos um por um no aparelho, tentando de novo os que falharem. Antes, se um arquivo falhasse na primeira abertura, nenhum ficava guardado.</li>
-    <li><strong>Porcentagem no mês e no livro:</strong> cada mês da lista e cada livro mostram quanto já foi lido deles.</li>
+    <li><strong>Porcentagem do mês e do livro:</strong> quanto já foi lido do mês e do livro atual (na 2.1.1 isso mudou da lista para o topo, no cartão “Seu progresso”).</li>
     <li><strong>Semanas separadas:</strong> dentro de cada mês, as semanas aparecem separadas para achar o dia mais fácil.</li>
     <li><strong>Voltar para hoje:</strong> rolou longe na lista? O botão “Leitura de hoje”, no canto da tela, volta direto para o dia certo.</li>
     <li><strong>Restaurar sem confusão:</strong> o campo para colar o código de outro aparelho agora começa vazio, separado do seu código para guardar.</li>
@@ -483,7 +505,37 @@ function planRange(days, i0, j0, nDays) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.1.1";
+
+//<PROGRESSO
+// Porcentagem honesta (2.1.1): uma casa decimal, e o arredondamento nunca
+// chega a 100% antes do fim — faltando qualquer leitura, o teto é 99,9%.
+// 100% só quando read >= total; 0% só quando nada foi lido (começou a ler,
+// mostra pelo menos 0,1%). Vale igual para Bíblia, mês e livro.
+function pctValue(read, total) {
+  if (!total || read <= 0) return 0;
+  if (read >= total) return 100;
+  let p = Math.round(read * 1000 / total) / 10;
+  if (p >= 100) p = 99.9;
+  if (p <= 0) p = 0.1;
+  return p;
+}
+function formatPct(read, total) {
+  if (!total || read <= 0) return "0%";
+  if (read >= total) return "100%";
+  return pctValue(read, total).toFixed(1).replace(".", ",") + "%";
+}
+// Grupo atual (mês ou livro): o primeiro ainda não concluído, na ordem da
+// leitura. Concluído sai e entra o próximo, sem acumular; se todos
+// concluíram, fica o último (em 100%). groups: [{key, label, read, total}]
+function currentFromGroups(groups) {
+  if (!groups || !groups.length) return null;
+  for (let k = 0; k < groups.length; k++) {
+    if (groups[k].read < groups[k].total) return groups[k];
+  }
+  return groups[groups.length - 1];
+}
+//PROGRESSO>
 const $ = function (s) { return document.querySelector(s); };
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -830,42 +882,90 @@ function renderToday() {
   el.appendChild(g);
 }
 
+// Progresso dinâmico do topo (2.1.1): só o mês atual e só o livro atual.
+// "Atual" é onde a leitura está: o primeiro mês/livro ainda não concluído,
+// na ordem do plano. Terminou, sai da tela e entra o próximo.
+function monthGroups() {
+  const byKey = {}, order = [];
+  schedule.entries.forEach(function (e) {
+    const d = parseIso(e.d), mk = d.getFullYear() * 12 + d.getMonth();
+    if (!byKey[mk]) {
+      byKey[mk] = { key: mk, label: MONTHS[d.getMonth()] + " de " + d.getFullYear(), read: 0, total: 0 };
+      order.push(byKey[mk]);
+    }
+    byKey[mk].total += entryVerses(e);
+    byKey[mk].read += entryReadVerses(e);
+  });
+  return order;
+}
+function bookGroups() {
+  const groups = BOOKS.map(function (b, bi) { return { key: bi, label: b[0], read: 0, total: 0 }; });
+  atoms().forEach(function (a) {
+    groups[a.b].total += a.v;
+    if (readCh.has(atomKey(a))) groups[a.b].read += a.v;
+  });
+  return groups;
+}
 function currentBookProgress() {
-  const AT = atoms();
-  let bi = BOOKS.length - 1;
-  for (let k = 0; k < AT.length; k++) if (!readCh.has(atomKey(AT[k]))) { bi = AT[k].b; break; }
-  let total = 0, read = 0;
-  AT.forEach(function (a) { if (a.b === bi) { total += a.v; if (readCh.has(atomKey(a))) read += a.v; } });
-  return { name: BOOKS[bi][0], pct: total ? Math.round(read * 100 / total) : 100, read: read, total: total };
+  const g = currentFromGroups(bookGroups());
+  return { name: g.label, pct: pctValue(g.read, g.total), read: g.read, total: g.total };
+}
+function currentMonthProgress() {
+  const g = currentFromGroups(monthGroups());
+  return { name: g.label, pct: pctValue(g.read, g.total), read: g.read, total: g.total };
 }
 
 function renderStats() {
   updateCompletedPlan();
   const v = readVerses();
-  const pctPlan = Math.round(v * 100 / TOTAL_VERSES);
+  const pctPlan = pctValue(v, TOTAL_VERSES);
   const book = currentBookProgress();
+  const month = currentMonthProgress();
   const daysRead = schedule.entries.filter(entryRead).length;
   let barPct = pctPlan;
   if (progressMode === "livro") barPct = book.pct;
   $("#bar").style.width = barPct + "%";
   $("#barwrap").setAttribute("aria-valuenow", barPct);
+  $("#barwrap").setAttribute("aria-label",
+    progressMode === "livro" ? "Progresso do livro atual: " + book.name : "Progresso da Bíblia inteira");
   const st = $("#stats"); st.textContent = "";
   function stat(value, label) {
     const s = document.createElement("span"), b = document.createElement("b");
     b.textContent = value; s.appendChild(b); s.appendChild(document.createTextNode(label)); st.appendChild(s);
   }
   if (progressMode === "livro") {
-    stat(book.pct + "%", " de " + book.name);
-    stat(pctPlan + "%", " da Bíblia");
+    // O livro atual já aparece na linha fixa abaixo; aqui ficam Bíblia e dias.
+    stat(formatPct(v, TOTAL_VERSES), " da Bíblia");
+    stat(daysRead + " de " + schedule.entries.length, " dias lidos");
   } else if (progressMode === "numeros") {
-    stat(pctPlan + "%", "");
+    stat(formatPct(v, TOTAL_VERSES), "");
     stat(daysRead + " de " + schedule.entries.length, " dias lidos");
     stat(v.toLocaleString("pt-BR") + " de " + TOTAL_VERSES.toLocaleString("pt-BR"), " versículos");
   } else {
-    stat(pctPlan + "%", " da Bíblia");
+    stat(formatPct(v, TOTAL_VERSES), " da Bíblia");
     stat(daysRead + " de " + schedule.entries.length, " dias lidos");
   }
   stat(String(totalBibliaLida()), totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro");
+  // Mês e livro atuais, fixos no topo: um de cada vez, sem acumular (2.1.1).
+  const cur = $("#currentProgress"); cur.textContent = "";
+  function currentRow(kind, prog) {
+    const row = document.createElement("div"); row.className = "current-row";
+    const who = document.createElement("span"); who.className = "who";
+    who.appendChild(document.createTextNode(kind + " atual: "));
+    const b = document.createElement("b"); b.textContent = prog.name; who.appendChild(b);
+    const pct = document.createElement("span"); pct.className = "pct";
+    pct.textContent = formatPct(prog.read, prog.total);
+    const mini = document.createElement("div"); mini.className = "minibar";
+    mini.setAttribute("role", "progressbar"); mini.setAttribute("aria-valuemin", "0");
+    mini.setAttribute("aria-valuemax", "100"); mini.setAttribute("aria-valuenow", prog.pct);
+    mini.setAttribute("aria-label", "Progresso d" + (kind === "Mês" ? "o mês atual: " : "o livro atual: ") + prog.name);
+    const fill = document.createElement("i"); fill.style.width = prog.pct + "%";
+    mini.appendChild(fill);
+    row.appendChild(who); row.appendChild(pct); row.appendChild(mini);
+    cur.appendChild(row);
+  }
+  currentRow("Mês", month);
+  currentRow("Livro", book);
   const bh = $("#bibliaHint");
   if (bh) bh.textContent = "Contador atual: " + totalBibliaLida() + " (" + bibliaBase + " antes do aplicativo + " + completedPlans.size + (completedPlans.size === 1 ? " plano concluído" : " planos concluídos") + " aqui). Se uma conclusão errada de outro plano tiver somado no contador, use o botão abaixo para tirar esse +1 — ou diminua o número acima para compensar, ele pode ficar negativo só para corrigir a conta.";
   const rcBtn = $("#removeCompletion");
@@ -912,7 +1012,7 @@ function renderList() {
       box = document.createElement("div"); box.className = "list"; det.appendChild(box);
       root.appendChild(det);
     }
-    // Separação leve de semanas dentro do mês (semana começando no domingo).
+    // Faixa da semana dentro do mês (semana começando no domingo), bem visível.
     const sunday = addDays(d, -d.getDay()), wk = iso(sunday);
     if (wk !== curWeek) {
       curWeek = wk;
@@ -920,13 +1020,13 @@ function renderList() {
       sep.textContent = "Semana de " + sunday.getDate() + " " + MON3[sunday.getMonth()];
       box.appendChild(sep);
     }
-    // Cabeçalho do livro onde ele começa na lista, com a porcentagem lida dele.
+    // Cabeçalho do livro onde ele começa na lista: só o nome (2.1.1).
+    // A porcentagem do livro atual fica no cartão do topo, fora da lista.
     for (let k = e.i; k < e.j; k++) {
       if (AT[k].first && !seenBooks.has(AT[k].b)) {
         seenBooks.add(AT[k].b);
         const bh = document.createElement("div"); bh.className = "bookhead";
-        bh.appendChild(document.createTextNode(BOOKS[AT[k].b][0]));
-        const bs = document.createElement("small"); bs.dataset.book = AT[k].b; bh.appendChild(bs);
+        bh.textContent = BOOKS[AT[k].b][0];
         box.appendChild(bh);
       }
     }
@@ -944,7 +1044,7 @@ function renderList() {
     row.appendChild(cb); row.appendChild(dd); row.appendChild(r);
     box.appendChild(row);
   });
-  updateMonthCounts();
+  updateListCounts();
 }
 
 function entryReadVerses(e) {
@@ -952,29 +1052,17 @@ function entryReadVerses(e) {
   for (let k = e.i; k < e.j; k++) if (readCh.has(atomKey(AT[k]))) v += AT[k].v;
   return v;
 }
-function updateMonthCounts() {
-  const cnt = {}, tot = {}, readV = {}, totV = {};
+// Na lista, o cabeçalho do mês mostra só os dias marcados (2.1.1);
+// a porcentagem do mês atual fica no cartão do topo, fora da lista.
+function updateListCounts() {
+  const cnt = {}, tot = {};
   schedule.entries.forEach(function (e) {
     const d = parseIso(e.d), mk = d.getFullYear() * 12 + d.getMonth();
     tot[mk] = (tot[mk] || 0) + 1; if (entryRead(e)) cnt[mk] = (cnt[mk] || 0) + 1;
-    totV[mk] = (totV[mk] || 0) + entryVerses(e);
-    readV[mk] = (readV[mk] || 0) + entryReadVerses(e);
   });
   document.querySelectorAll("small[data-month]").forEach(function (s) {
     const mk = s.dataset.month;
-    const pct = totV[mk] ? Math.round((readV[mk] || 0) * 100 / totV[mk]) : 0;
-    s.textContent = (cnt[mk] || 0) + "/" + tot[mk] + " dias · " + pct + "%";
-  });
-  // Porcentagem de cada livro no cabeçalho dele na lista.
-  const bookRead = {}, bookTot = {};
-  atoms().forEach(function (a) {
-    bookTot[a.b] = (bookTot[a.b] || 0) + a.v;
-    if (readCh.has(atomKey(a))) bookRead[a.b] = (bookRead[a.b] || 0) + a.v;
-  });
-  document.querySelectorAll("small[data-book]").forEach(function (s) {
-    const b = s.dataset.book;
-    const pct = bookTot[b] ? Math.round((bookRead[b] || 0) * 100 / bookTot[b]) : 0;
-    s.textContent = pct + "% lido";
+    s.textContent = (cnt[mk] || 0) + "/" + tot[mk] + " dias";
   });
 }
 
@@ -989,7 +1077,7 @@ function toggleEntry(idx, val) {
     const cb = row.querySelector("input");
     cb.checked = entryRead(e); cb.indeterminate = entryPartial(e);
   }
-  renderRecovery(); renderToday(); renderStats(); updateMonthCounts();
+  renderRecovery(); renderToday(); renderStats(); updateListCounts();
 }
 
 function scrollToToday() {
@@ -1221,7 +1309,7 @@ $("#whatsnewBtn").addEventListener("click", showWhatsNew);
 
 renderAll();
 if (lsGet("plano:seen-version") !== APP_VERSION) {
-  // Quem já usava o aplicativo vê as novidades da 2.1 uma vez só;
+  // Quem já usava o aplicativo vê as novidades da 2.1.1 uma vez só;
   // quem está chegando agora não recebe pop-up. Depois, fica em "O que há de novo".
   if (hadExistingData) showWhatsNew();
   else lsSet("plano:seen-version", APP_VERSION);

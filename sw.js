@@ -8,7 +8,12 @@
 // (a página em si) precisa entrar — se nem ele entrar depois das
 // tentativas, a instalação falha e o navegador tenta de novo na
 // próxima abertura, em vez de ativar uma cópia quebrada.
-const CACHE = "plano-leitura-biblia-v9";
+//
+// 2.1.1: cache novo (v10) para a correção chegar aos aparelhos —
+// porcentagem honesta, mês/livro atuais no topo, faixa de semana,
+// nome completo e ícone novo. A lógica de guardar arquivo por
+// arquivo continua a mesma da 2.1.
+const CACHE = "plano-leitura-biblia-v10";
 const ESSENCIAIS = ["./", "./index.html"];
 const ARQUIVOS = ESSENCIAIS.concat([
   "./manifest.webmanifest",
