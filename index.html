@@ -154,6 +154,32 @@
     background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; max-width: 90vw; }
   .toast.on { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .bar > i, .minibar > i, .toast { transition: none; } }
+  /* Personalização de cor (2.2): só muda a cor de destaque, nos dois temas. */
+  :root[data-color="vinho"] { --accent: #7a2233; --accent-soft: #f3dde1; }
+  :root[data-color="carvao"] { --accent: #33383e; --accent-soft: #e3e6e9; }
+  :root[data-color="azul"] { --accent: #46606e; --accent-soft: #dde7ec; }
+  :root[data-color="malva"] { --accent: #7d557d; --accent-soft: #eee1ee; }
+  :root[data-color="conhaque"] { --accent: #7a4a21; --accent-soft: #f1e4d3; }
+  :root[data-theme="dark"][data-color="vinho"] { --accent: #d98a9b; --accent-fg: #2a0d13; --accent-soft: #3a1d24; }
+  :root[data-theme="dark"][data-color="carvao"] { --accent: #c9d1d9; --accent-fg: #171b1f; --accent-soft: #2b3138; }
+  :root[data-theme="dark"][data-color="azul"] { --accent: #9dbecb; --accent-fg: #12242d; --accent-soft: #22353f; }
+  :root[data-theme="dark"][data-color="malva"] { --accent: #cda6cd; --accent-fg: #2a1830; --accent-soft: #37273d; }
+  :root[data-theme="dark"][data-color="conhaque"] { --accent: #dfa968; --accent-fg: #2d1c08; --accent-soft: #3d2b16; }
+  .cfg-title { font: 700 .8rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 0; }
+  details.oldcode { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  details.oldcode > summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+  details.oldcode .inner2 { display: grid; gap: 10px; margin-top: 10px; }
+  input[type=file] { font: .95rem var(--font-body); color: var(--fg); width: 100%; min-height: 44px; padding: 8px 0; }
+  /* Botão de fechar fixo no pé dos diálogos longos, sem tampar o conteúdo. */
+  .dialog-foot { position: sticky; bottom: -20px; background: var(--surface); padding: 12px 0 4px; margin-top: 8px; }
+  @media print {
+    #settings, #today, #progress, #recovery, #backToday, .toast, .foot { display: none !important; }
+    body { background: #fff; }
+    .wrap { max-width: none; }
+    details.monthbox { border: none; break-inside: avoid-page; }
+    div.day { break-inside: avoid; }
+    a.reading-link { text-decoration: none; }
+  }
 </style>
 </head>
 <body>
@@ -176,8 +202,9 @@
   </section>
 
   <details class="box" id="settings">
-    <summary>Ajustar o plano (ano, início, duração)</summary>
+    <summary>Configurações</summary>
     <div class="inner">
+      <p class="cfg-title">O plano</p>
       <div class="row2">
         <label class="f" for="year">Ano
           <input id="year" type="number" min="2000" max="2200" inputmode="numeric">
@@ -187,22 +214,50 @@
             <option value="1">1 ano</option>
             <option value="2">2 anos</option>
             <option value="3">3 anos</option>
+            <option value="custom">Outra duração…</option>
           </select>
         </label>
       </div>
+      <div class="row2" id="customRow" hidden>
+        <label class="f" for="customValue">Quanto tempo
+          <input id="customValue" type="number" min="1" max="3653" inputmode="numeric" value="4">
+        </label>
+        <label class="f" for="customUnit">Em
+          <select id="customUnit">
+            <option value="anos">anos</option>
+            <option value="dias">dias</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" id="customHint" hidden>Exemplos: 90 dias, 4 anos, 5 anos, até 10 anos. Acima de 3 anos a leitura de cada dia fica menor que um capítulo, então os capítulos são divididos em trechos.</p>
       <label class="f" for="start">Começar em
         <input id="start" type="date">
       </label>
+      <p class="hint" id="planhint"></p>
       <label class="f" for="bibliaCount">Bíblias já lidas por inteiro antes deste aplicativo
         <input id="bibliaCount" type="number" min="-999" max="999" inputmode="numeric">
       </label>
       <p class="hint" id="bibliaHint"></p>
       <button class="btn ghost small" id="removeCompletion" type="button" hidden>Tirar 1 Bíblia do contador</button>
+      <button class="btn danger" id="restartPlan" type="button">Reiniciar o plano (apagar progresso e recomeçar)</button>
+      <p class="hint">Use se marcou leitura por engano ou quer começar este plano de novo. O aplicativo pergunta antes e não apaga seu tema nem suas preferências.</p>
+
+      <p class="cfg-title">Do seu jeito</p>
       <label class="f" for="theme">Tema
         <select id="theme">
           <option value="auto">Automático (seguir o aparelho)</option>
           <option value="light">Claro</option>
           <option value="dark">Escuro</option>
+        </select>
+      </label>
+      <label class="f" for="colorChoice">Cor do aplicativo
+        <select id="colorChoice">
+          <option value="padrao">Verde-azulado (padrão)</option>
+          <option value="vinho">Vinho</option>
+          <option value="carvao">Preto carvão</option>
+          <option value="azul">Azul acinzentado</option>
+          <option value="malva">Malva</option>
+          <option value="conhaque">Marrom conhaque</option>
         </select>
       </label>
       <label class="f" for="progressMode">Como mostrar o progresso
@@ -212,6 +267,12 @@
           <option value="numeros">Números (dias e versículos)</option>
         </select>
       </label>
+      <label class="f" for="weekStart">A semana começa no
+        <select id="weekStart">
+          <option value="0">Domingo</option>
+          <option value="1">Segunda-feira</option>
+        </select>
+      </label>
       <label class="f" for="recoveryPref">Quando atrasar, prefiro
         <select id="recoveryPref">
           <option value="">Perguntar sempre</option>
@@ -219,26 +280,31 @@
           <option value="empurrar">Empurrar a data final</option>
         </select>
       </label>
-      <p class="hint" id="planhint"></p>
-      <button class="btn danger" id="restartPlan" type="button">Reiniciar o plano (apagar progresso e recomeçar)</button>
-      <p class="hint">Use se marcou leitura por engano: apaga as marcações deste plano e desfaz a conclusão dele no contador de Bíblias lidas. Não apaga tema, preferências nem as Bíblias lidas antes deste aplicativo.</p>
-      <div class="btns"><button class="btn ghost small" id="reset" type="button">Voltar para 1 ano, desde janeiro</button><button class="btn ghost small" id="whatsnewBtn" type="button">O que há de novo</button></div>
-    </div>
-  </details>
 
-  <details class="box">
-    <summary>Guardar ou restaurar o progresso</summary>
-    <div class="inner">
-      <p class="hint">O progresso fica salvo só neste aparelho e neste navegador. Para passar para outro celular ou se proteger de uma limpeza de dados, copie o seu código e guarde (por exemplo, mandando para você mesmo).</p>
-      <p class="codelabel">Meu código (para guardar)</p>
-      <textarea id="code" aria-label="Meu código de progresso, para guardar" spellcheck="false" readonly></textarea>
+      <p class="cfg-title">Guardar ou restaurar o progresso</p>
+      <p class="hint">O progresso fica salvo só neste aparelho e neste navegador. Para passar para outro celular ou se proteger de uma limpeza de dados, guarde um arquivo de backup (por exemplo, no seu Drive ou mandando para você mesmo). Para voltar, é só escolher esse arquivo aqui.</p>
       <div class="btns">
-        <button class="btn small" id="copy" type="button">Copiar meu código</button>
+        <button class="btn small" id="backupDownload" type="button">Guardar arquivo de backup</button>
+        <button class="btn ghost small" id="backupShare" type="button" hidden>Compartilhar backup</button>
       </div>
-      <p class="codelabel">Restaurar de outro aparelho</p>
-      <textarea id="restoreCode" aria-label="Cole aqui o código de outro aparelho" placeholder="Cole aqui o código do outro aparelho" spellcheck="false"></textarea>
+      <label class="f" for="backupFile">Restaurar de um arquivo de backup
+        <input id="backupFile" type="file" accept=".json,application/json,text/plain">
+      </label>
+      <details class="oldcode">
+        <summary>Restaurar de um código antigo</summary>
+        <div class="inner2">
+          <p class="hint">Se você guardou o código de texto das versões anteriores, cole aqui. Ele continua funcionando.</p>
+          <textarea id="restoreCode" aria-label="Cole aqui o código antigo de outro aparelho" placeholder="Cole aqui o código antigo" spellcheck="false"></textarea>
+          <div class="btns">
+            <button class="btn ghost small" id="restore" type="button">Restaurar do código</button>
+          </div>
+        </div>
+      </details>
+
+      <p class="cfg-title">Outras coisas</p>
       <div class="btns">
-        <button class="btn ghost small" id="restore" type="button">Restaurar</button>
+        <button class="btn ghost small" id="printBtn" type="button">Imprimir / salvar em PDF</button>
+        <button class="btn ghost small" id="whatsnewBtn" type="button">O que há de novo</button>
       </div>
     </div>
   </details>
@@ -248,12 +314,22 @@
 </div>
 <dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
   <h2 id="whatsnewTitle">O que há de novo</h2>
+  <h3>Atualização 2.2</h3>
+  <ul>
+    <li><strong>Configurações num lugar só:</strong> ajustar o plano, guardar/restaurar o progresso e as preferências ficaram juntos, no botão “Configurações”.</li>
+    <li><strong>Backup em arquivo:</strong> em vez daquele código enorme de copiar e colar, agora você guarda um arquivo de backup e restaura escolhendo o arquivo. Quem guardou o código antigo não perde nada: em Configurações, “Restaurar de um código antigo” continua aceitando ele.</li>
+    <li><strong>Duração do seu jeito:</strong> além de 1, 2 e 3 anos, dá para escolher outra duração, em anos ou em dias — por exemplo 90 dias, 4 anos ou até 10 anos. Acima de 3 anos, os capítulos são divididos em trechos menores para a leitura de cada dia continuar leve.</li>
+    <li><strong>Cor do aplicativo:</strong> em Configurações dá para trocar a cor de destaque (vinho, preto carvão, azul acinzentado, malva, marrom conhaque), no tema claro e no escuro.</li>
+    <li><strong>Semana começando na segunda:</strong> se preferir, as faixas de semana da lista podem começar na segunda-feira em vez do domingo.</li>
+    <li><strong>Reiniciar perguntando pelo contador:</strong> ao reiniciar o plano, se você já tem Bíblias lidas por inteiro no contador, o aplicativo pergunta se quer manter esse registro ou zerar tudo.</li>
+    <li><strong>Imprimir o cronograma:</strong> em Configurações, “Imprimir / salvar em PDF” gera a lista completa do plano para imprimir ou guardar em PDF.</li>
+  </ul>
   <h3>Atualização 2.1.1</h3>
   <ul>
     <li><strong>100% só no fim de verdade:</strong> a porcentagem não mostra mais 100% faltando capítulos. Enquanto faltar leitura, ela para em 99,9% no máximo — e só chega a 100% quando a última leitura estiver marcada. Vale para a Bíblia inteira, para o mês e para o livro.</li>
     <li><strong>Mês e livro atuais no topo:</strong> o progresso do mês e do livro saiu da lista e ficou fixo no cartão “Seu progresso”, no topo. Aparece só o mês atual e só o livro atual: terminou um, ele sai e entra o próximo, sem acumular.</li>
     <li><strong>Semanas bem separadas:</strong> dentro de cada mês, cada semana agora começa com uma faixa colorida bem visível, no tema claro e no escuro.</li>
-    <li><strong>Nome e ícone novos:</strong> quem instalar pelo Chrome agora vê o nome completo, “Plano de Leitura da Bíblia”, e o ícone novo do livro com contorno verde-azulado. Quem já tinha instalado pode continuar vendo só “Bíblia” e o ícone antigo por um tempo, até o aparelho atualizar o nome e o ícone. Se não mudar e você quiser o nome novo, guarde seu código em “Guardar ou restaurar o progresso”, desinstale e instale de novo pelo link — depois restaure o código para não perder suas marcações.</li>
+    <li><strong>Nome e ícone novos:</strong> quem instalar pelo Chrome agora vê o nome completo, “Plano de Leitura da Bíblia”, e o ícone novo do livro com contorno verde-azulado. Quem já tinha instalado pode continuar vendo só “Bíblia” e o ícone antigo por um tempo, até o aparelho atualizar o nome e o ícone. Se não mudar e você quiser o nome novo, guarde um arquivo de backup em Configurações, desinstale e instale de novo pelo link — depois restaure o arquivo para não perder suas marcações.</li>
   </ul>
   <h3>Atualização 2.1</h3>
   <ul>
@@ -265,29 +341,38 @@
   </ul>
   <h3>Atualização 2.0.2</h3>
   <ul>
-    <li>O painel “Ajustar o plano” não fecha mais na sua cara ao rolar — ele só fecha sozinho depois que já saiu da tela.</li>
+    <li>O painel de ajustes (hoje em Configurações) não fecha mais na sua cara ao rolar — ele só fecha sozinho depois que já saiu da tela.</li>
     <li>Se uma conclusão errada de outro plano tiver somado no contador, o botão “Tirar 1 Bíblia do contador” corrige isso sem apagar seu progresso.</li>
   </ul>
   <h3>Atualização 2.0.1</h3>
   <ul>
-    <li>Em “Ajustar o plano” dá para reiniciar o plano e apagar marcações feitas por engano, desfazendo também a conclusão no contador de Bíblias lidas.</li>
+    <li>Em Configurações dá para reiniciar o plano e apagar marcações feitas por engano, desfazendo também a conclusão no contador de Bíblias lidas.</li>
   </ul>
   <h3>Atualização 2.0</h3>
   <ul>
     <li><strong>Recuperação de atraso:</strong> se ficar dias sem marcar, o aplicativo pergunta se você já leu, se quer diluir o atraso nos próximos dias ou empurrar a data final mantendo seu ritmo.</li>
     <li><strong>Leitura clicável:</strong> toque na leitura do dia para abrir direto no JW Library, no capítulo certo.</li>
-    <li><strong>Progresso do seu jeito:</strong> em “Ajustar o plano”, escolha ver a porcentagem da Bíblia, a do livro atual ou os números.</li>
+    <li><strong>Progresso do seu jeito:</strong> em Configurações, escolha ver a porcentagem da Bíblia, a do livro atual ou os números.</li>
     <li><strong>Atraso grande, sem bronca:</strong> se ficar um tempo sem ler, o aplicativo oferece ajustar o plano para terminar no fim do ano que vem, com a leitura mais leve.</li>
   </ul>
-  <button class="btn" id="whatsnewClose" type="button">Entendi</button>
+  <div class="dialog-foot"><button class="btn" id="whatsnewClose" type="button">Entendi</button></div>
 </dialog>
 <dialog class="app-dialog" id="restartDialog" aria-labelledby="restartTitle">
   <h2 id="restartTitle">Reiniciar este plano?</h2>
-  <p>Isso apaga todas as marcações de leitura deste plano e, se ele estava marcado como concluído, tira esse +1 do contador de Bíblias lidas por inteiro.</p>
-  <p>Não apaga seu tema, suas preferências nem o número de Bíblias lidas antes deste aplicativo. Não dá para desfazer.</p>
+  <p id="restartText">Isso apaga todas as marcações de leitura deste plano. Não apaga seu tema nem suas preferências. Não dá para desfazer.</p>
   <div class="btns">
     <button class="btn ghost small" id="restartCancel" type="button">Cancelar</button>
     <button class="btn small" id="restartConfirm" type="button">Sim, apagar e recomeçar</button>
+    <button class="btn small" id="restartKeep" type="button" hidden>Reiniciar só o plano, manter o contador</button>
+    <button class="btn ghost small" id="restartZero" type="button" hidden>Reiniciar e zerar o contador também</button>
+  </div>
+</dialog>
+<dialog class="app-dialog" id="restoreDialog" aria-labelledby="restoreTitle">
+  <h2 id="restoreTitle">Restaurar o progresso?</h2>
+  <p id="restoreText">Isso substitui o plano e as marcações deste aparelho pelos do backup. Não dá para desfazer.</p>
+  <div class="btns">
+    <button class="btn ghost small" id="restoreCancel" type="button">Cancelar</button>
+    <button class="btn small" id="restoreConfirm" type="button">Sim, restaurar</button>
   </div>
 </dialog>
 <dialog class="app-dialog" id="removeCompletionDialog" aria-labelledby="removeCompletionTitle">
@@ -359,19 +444,50 @@ function psalm119Parts(days) {
   if (days > 400) return [[1, 44], [45, 88], [89, 132], [133, 176]];
   return [[1, 88], [89, 176]];
 }
+const TOTAL_VERSES_EARLY = BOOKS.reduce(function (n, b) {
+  return n + b[1].reduce(function (m, v) { return m + v; }, 0);
+}, 0);
 const atomsCache = {};
 function atomsFor(days) {
-  const parts = psalm119Parts(days), key = parts.length;
+  // Até 3 anos, como sempre: capítulos inteiros, só o Salmo 119 dividido.
+  // Acima de 3 anos (duração livre, 2.2) o dia fica menor que um capítulo,
+  // então os capítulos são divididos em trechos de tamanho parecido, na
+  // ordem, sem pular versículo. O Salmo 119 continua dividido nas estrofes
+  // de 8 versículos. Planos de 1, 2 e 3 anos não mudam em nada.
+  const split = days > 1096;
+  const parts = psalm119Parts(days);
+  const maxPiece = split ? Math.max(8, Math.floor((TOTAL_VERSES_EARLY / days) * 1.15)) : 0;
+  const key = split ? "s" + maxPiece : parts.length;
   if (atomsCache[key]) return atomsCache[key];
   const out = [];
   BOOKS.forEach(function (b, bi) {
     const list = [];
     b[1].forEach(function (v, i) {
       const ci = i + 1;
-      if (b[0] === "Salmos" && ci === 119) {
+      if (!split && b[0] === "Salmos" && ci === 119) {
         parts.forEach(function (pt) {
           list.push({ lab: "119:" + pt[0] + "–" + pt[1], v: pt[1] - pt[0] + 1, ci: ci, p: true, vs: pt[0], ve: pt[1] });
         });
+      } else if (split && b[0] === "Salmos" && ci === 119) {
+        // 22 estrofes de 8 versículos, repartidas em partes parecidas.
+        const n = Math.max(1, Math.ceil(176 / maxPiece));
+        const base = Math.floor(22 / n), rem = 22 % n;
+        let strophe = 0;
+        for (let k = 0; k < n; k++) {
+          const count = base + (k < rem ? 1 : 0);
+          const vs = strophe * 8 + 1, ve = (strophe + count) * 8;
+          list.push({ lab: "119:" + vs + "–" + ve, v: ve - vs + 1, ci: ci, p: true, vs: vs, ve: ve });
+          strophe += count;
+        }
+      } else if (split && v > maxPiece) {
+        const n = Math.ceil(v / maxPiece);
+        const base = Math.floor(v / n), rem = v % n;
+        let vs = 1;
+        for (let k = 0; k < n; k++) {
+          const size = base + (k < rem ? 1 : 0), ve = vs + size - 1;
+          list.push({ lab: ci + ":" + vs + "–" + ve, v: size, ci: ci, p: true, vs: vs, ve: ve });
+          vs = ve + 1;
+        }
       } else list.push({ lab: String(ci), v: v, ci: ci, p: false, vs: 1, ve: v });
     });
     list.forEach(function (a, k) { a.b = bi; a.first = k === 0; a.last = k === list.length - 1; out.push(a); });
@@ -395,22 +511,84 @@ function segLabel(ATOMS, i, j) {
   const parts = [];
   let k = 0;
   while (k < A.length) {
-    if (A[k].p) { parts.push(A[k].lab); k++; continue; }
+    if (A[k].p) {
+      // Trechos seguidos do mesmo capítulo viram um intervalo só
+      // (ex.: 119:1–88; se cobrir o capítulo inteiro, mostra só o número).
+      let m = k;
+      while (m + 1 < A.length && A[m + 1].p && A[m + 1].ci === A[k].ci && A[m + 1].vs === A[m].ve + 1) m++;
+      if (A[k].vs === 1 && A[m].ve === BOOKS[books[0]][1][A[k].ci - 1]) parts.push(String(A[k].ci));
+      else parts.push(A[k].ci + ":" + A[k].vs + "–" + A[m].ve);
+      k = m + 1; continue;
+    }
     let m = k;
     while (m + 1 < A.length && !A[m + 1].p && A[m + 1].ci === A[m].ci + 1) m++;
     parts.push(m === k ? String(A[k].ci) : A[k].ci + "–" + A[m].ci);
     k = m + 1;
   }
-  return name + " " + parts.join("; ");
+  // Junta capítulos inteiros seguidos num intervalo (ex.: "1; 2" vira "1–2"),
+  // inclusive quando um deles veio de trechos que cobrem o capítulo todo.
+  const merged = [];
+  parts.forEach(function (part) {
+    const prev = merged[merged.length - 1];
+    const pm = prev && prev.match(/^(\d+)(?:–(\d+))?$/);
+    if (pm && /^\d+$/.test(part) && +part === +(pm[2] || pm[1]) + 1) {
+      merged[merged.length - 1] = pm[1] + "–" + part;
+    } else merged.push(part);
+  });
+  return name + " " + merged.join("; ");
 }
 
 // Divide a Bíblia em "days" dias de tamanho parecido (em versículos).
 // Regras: capítulos inteiros e em ordem; Salmo 119 dividido conforme a duração;
 // um dia ou fica dentro de um livro ou junta livros inteiros
 // (nunca fim de um livro + começo de outro).
+// Um trecho [i, j) respeita as regras se fica dentro de um livro ou se
+// junta livros inteiros (começa no primeiro átomo de um livro e termina
+// no último átomo de um livro).
+function validSeg(ATOMS, i, j) {
+  if (ATOMS[i].b === ATOMS[j - 1].b) return true;
+  return ATOMS[i].first && ATOMS[j - 1].last;
+}
+// Divisão equilibrada sem programação dinâmica, para durações longas
+// (acima de 3 anos o DP custaria memória e tempo demais no celular).
+// Cada dia mira a fração proporcional da Bíblia já lida, respeitando as
+// regras de livro e deixando pelo menos um átomo para cada dia restante.
+function greedySegs(ATOMS, PRE, i0, j0, nDays) {
+  if (nDays < 1 || nDays > j0 - i0) return null;
+  const total = PRE[j0] - PRE[i0];
+  const segs = [];
+  let i = i0;
+  for (let d = 0; d < nDays; d++) {
+    const left = nDays - d;
+    if (left === 1) { segs.push([i, j0]); i = j0; break; }
+    const target = PRE[i0] + total * (d + 1) / nDays;
+    const maxJ = j0 - (left - 1);
+    let best = -1, bestErr = Infinity;
+    for (let j = i + 1; j <= maxJ; j++) {
+      if (!validSeg(ATOMS, i, j)) continue;
+      const err = Math.abs(PRE[j] - target);
+      if (err < bestErr) { bestErr = err; best = j; }
+      if (PRE[j] > target && err > bestErr) break;
+    }
+    if (best < 0) return null;
+    segs.push([i, best]);
+    i = best;
+  }
+  return segs.length === nDays && i === j0 ? segs : null;
+}
 const planCache = {};
 function planFor(days) {
   if (planCache[days]) return planCache[days];
+  if (days > 1096) {
+    const built = atomsFor(days);
+    const segs = greedySegs(built.atoms, built.pre, 0, built.atoms.length, days);
+    if (!segs) { planCache[days] = null; return null; }
+    const plan = segs.map(function (s) {
+      return { label: segLabel(built.atoms, s[0], s[1]), verses: built.pre[s[1]] - built.pre[s[0]], i: s[0], j: s[1] };
+    });
+    planCache[days] = plan;
+    return plan;
+  }
   const built = atomsFor(days), ATOMS = built.atoms, PRE = built.pre;
   const N = ATOMS.length, T = TOTAL_VERSES / days;
   const CAP = Math.max(150, Math.round(T * 1.75));
@@ -460,6 +638,7 @@ function planRange(days, i0, j0, nDays) {
   const built = atomsFor(days), ATOMS = built.atoms, PRE = built.pre;
   const N = j0 - i0;
   if (nDays < 1 || nDays > N) return null;
+  if (nDays * N > 1500000) return greedySegs(ATOMS, PRE, i0, j0, nDays);
   const total = PRE[j0] - PRE[i0], T = total / nDays;
   const CAP = Math.max(150, Math.round(T * 1.75));
   const tr = [];
@@ -505,7 +684,7 @@ function planRange(days, i0, j0, nDays) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
-const APP_VERSION = "2.1.1";
+const APP_VERSION = "2.2";
 
 //<PROGRESSO
 // Porcentagem honesta (2.1.1): uma casa decimal, e o arredondamento nunca
@@ -536,6 +715,55 @@ function currentFromGroups(groups) {
   return groups[groups.length - 1];
 }
 //PROGRESSO>
+
+//<PURO
+// Backup em arquivo (2.2): o arquivo guarda os mesmos dados que o código
+// antigo guardava, dentro de um envelope simples. A restauração aceita o
+// arquivo novo, o código antigo colado e códigos ainda mais antigos
+// (dias marcados), para ninguém perder progresso ao atualizar.
+function backupEnvelope(data, version, whenIso) {
+  return { app: "plano-leitura-biblia", tipo: "backup", versao: version, exportadoEm: whenIso, dados: data };
+}
+function validRestoreData(o) {
+  if (!o || typeof o !== "object") return false;
+  if (typeof o.s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(o.s)) return false;
+  if (!(o.n >= 30 && o.n <= 3653)) return false;
+  return Array.isArray(o.ch) || Array.isArray(o.d);
+}
+function parseBackupText(text) {
+  try {
+    const o = JSON.parse(text);
+    const data = o && o.dados && typeof o.dados === "object" ? o.dados : o;
+    return validRestoreData(data) ? data : null;
+  } catch (e) { return null; }
+}
+// Duração livre (2.2): anos (1 a 10) ou dias (30 a 3653). Devolve os dias
+// do plano a partir da data de início, ou null se o valor não serve.
+function customDurationDays(value, unit, startIso) {
+  const v = parseInt(value, 10);
+  if (unit === "dias") return (v >= 30 && v <= 3653) ? v : null;
+  if (unit === "anos") {
+    if (!(v >= 1 && v <= 10)) return null;
+    const p = String(startIso || "").split("-");
+    if (p.length !== 3) return null;
+    const start = new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0);
+    const end = new Date(start.getFullYear() + v, start.getMonth(), start.getDate(), 12, 0, 0);
+    return Math.round((end - start) / 86400000);
+  }
+  return null;
+}
+// Reiniciar perguntando pelo contador (2.2): manter o contador preserva o
+// total mesmo se o plano atual estava concluído (a conclusão dele vira
+// registro "antes do aplicativo"); zerar apaga base e conclusões.
+function restartCounterPlan(keepCounter, wasCompleted) {
+  if (!keepCounter) return { zeroAll: true, baseDelta: 0 };
+  return { zeroAll: false, baseDelta: wasCompleted ? 1 : 0 };
+}
+// Primeiro dia da semana de uma data (0 = domingo, 1 = segunda).
+function weekStartOffset(dayOfWeek, weekStart) {
+  return (dayOfWeek - weekStart + 7) % 7;
+}
+//PURO>
 const $ = function (s) { return document.querySelector(s); };
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -552,6 +780,13 @@ function applyTheme(choice) {
     : choice;
   document.documentElement.dataset.theme = effective;
 }
+let colorChoice = "padrao";
+try { colorChoice = localStorage.getItem("plano:color") || "padrao"; } catch (e) {}
+if (["padrao", "vinho", "carvao", "azul", "malva", "conhaque"].indexOf(colorChoice) < 0) colorChoice = "padrao";
+function applyColor(choice) { document.documentElement.dataset.color = choice; }
+applyColor(colorChoice);
+let weekStart = 0;
+try { weekStart = localStorage.getItem("plano:week-start") === "1" ? 1 : 0; } catch (e) {}
 let themeChoice = "auto";
 try { themeChoice = localStorage.getItem("plano:theme") || "auto"; } catch (e) {}
 if (["auto", "light", "dark"].indexOf(themeChoice) < 0) themeChoice = "auto";
@@ -569,16 +804,20 @@ function lsRemove(k) { try { localStorage.removeItem(k); } catch (e) {} delete m
 const hadExistingData = !!(lsGet("plano:settings") || lsGet("plano:biblia-base"));
 
 const now = new Date();
-let S = { year: now.getFullYear(), start: "", days: 0, years: 1 };
+let S = { year: now.getFullYear(), start: "", days: 0, years: 1, custom: false, customValue: 4, customUnit: "anos" };
 function daysForYears(startIso, years) {
   const d = parseIso(startIso);
   const end = new Date(d.getFullYear() + years, d.getMonth(), d.getDate(), 12, 0, 0);
   return Math.round((end - d) / 86400000);
 }
-function clampYears(y) { y = parseInt(y, 10); return (y >= 1 && y <= 3) ? y : 1; }
+function clampYears(y) { y = parseInt(y, 10); return (y >= 1 && y <= 10) ? y : 1; }
 try { const s = JSON.parse(lsGet("plano:settings") || "null"); if (s && s.start && s.days) S = s; } catch (e) {}
 if (!S.years) S.years = clampYears(Math.round((S.days || 365) / 365));
 if (!S.start) { S.year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(); S.start = S.year + "-01-01"; S.years = 1; S.days = daysForYears(S.start, S.years); }
+if (typeof S.custom !== "boolean") S.custom = false;
+if (S.years > 3 && !S.custom) { S.custom = true; S.customValue = S.years; S.customUnit = "anos"; }
+if (!(S.customValue >= 1)) S.customValue = 4;
+if (S.customUnit !== "dias") S.customUnit = "anos";
 
 // ---------- Progresso por capítulos (2.0) ----------
 // O progresso é guardado pelos capítulos/trechos lidos, não pelo número do dia,
@@ -636,7 +875,6 @@ function loadState() {
 function saveState() {
   lsSet(chaptersKey(), JSON.stringify(Array.from(readCh)));
   if (schedule) lsSet(scheduleKey(), JSON.stringify(schedule));
-  const codeEl = $("#code"); if (codeEl) codeEl.value = makeCode();
 }
 function saveSettings() { lsSet("plano:settings", JSON.stringify(S)); }
 
@@ -656,16 +894,18 @@ function updateCompletedPlan() {
   if (readVerses() >= TOTAL_VERSES) completedPlans.add(k); else completedPlans.delete(k);
   if (completedPlans.size !== before) {
     lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
-    const codeEl = $("#code"); if (codeEl) codeEl.value = makeCode();
-  }
+    }
 }
-function makeCode() {
-  return JSON.stringify({
-    v: 2, s: S.start, n: S.days, a: S.years, b: bibliaBase,
+function makeBackupData() {
+  return {
+    v: 3, s: S.start, n: S.days, a: S.years, b: bibliaBase,
     c: Array.from(completedPlans), ch: Array.from(readCh),
-    sch: schedule, pref: recoveryPref, pm: progressMode
-  });
+    sch: schedule, pref: recoveryPref, pm: progressMode,
+    cu: S.custom, cv: S.customValue, cun: S.customUnit,
+    th: themeChoice, col: colorChoice, ws: weekStart
+  };
 }
+function makeCode() { return JSON.stringify(makeBackupData()); }
 
 let toastT;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2600); }
@@ -1012,8 +1252,9 @@ function renderList() {
       box = document.createElement("div"); box.className = "list"; det.appendChild(box);
       root.appendChild(det);
     }
-    // Faixa da semana dentro do mês (semana começando no domingo), bem visível.
-    const sunday = addDays(d, -d.getDay()), wk = iso(sunday);
+    // Faixa da semana dentro do mês, bem visível. A semana começa no
+    // domingo ou na segunda, conforme a escolha em Configurações (2.2).
+    const sunday = addDays(d, -weekStartOffset(d.getDay(), weekStart)), wk = iso(sunday);
     if (wk !== curWeek) {
       curWeek = wk;
       const sep = document.createElement("div"); sep.className = "weeksep";
@@ -1091,7 +1332,9 @@ function scrollToToday() {
 
 function renderAll() {
   const plan = planFor(S.days);
-  $("#year").value = S.year; $("#years").value = S.years; $("#start").value = S.start;
+  $("#year").value = S.year; $("#years").value = S.custom ? "custom" : String(S.years); $("#start").value = S.start;
+  $("#customRow").hidden = !S.custom; $("#customHint").hidden = !S.custom;
+  $("#customValue").value = S.customValue; $("#customUnit").value = S.customUnit;
   $("#progressMode").value = progressMode;
   $("#recoveryPref").value = recoveryPref;
   if (!plan) {
@@ -1102,28 +1345,59 @@ function renderAll() {
   const es = schedule.entries;
   const first = parseIso(es[0].d), end = parseIso(es[es.length - 1].d);
   $("#sub").textContent = "De " + first.getDate() + " " + MON3[first.getMonth()] + " " + first.getFullYear() + " a " + end.getDate() + " " + MON3[end.getMonth()] + " " + end.getFullYear() + " · " + es.length + " dias";
-  $("#planhint").textContent = "A Bíblia tem 1.189 capítulos (" + TOTAL_VERSES.toLocaleString("pt-BR") + " versículos). Em " + (S.years === 1 ? "1 ano" : S.years + " anos") + " (" + S.days + " dias) dá em média " + Math.round(TOTAL_VERSES / S.days) + " versículos por dia. Mudar o ano ou a duração cria um plano novo, cada um com o seu próprio progresso.";
+  const durLabel = S.custom
+    ? (S.customUnit === "dias" ? S.customValue + " dias" : (S.customValue === 1 ? "1 ano" : S.customValue + " anos"))
+    : (S.years === 1 ? "1 ano" : S.years + " anos");
+  $("#planhint").textContent = "A Bíblia tem 1.189 capítulos (" + TOTAL_VERSES.toLocaleString("pt-BR") + " versículos). Em " + durLabel + " (" + S.days + " dias) dá em média " + Math.round(TOTAL_VERSES / S.days) + " versículos por dia. Mudar o ano ou a duração cria um plano novo, cada um com o seu próprio progresso.";
   renderRecovery(); renderToday(); renderStats(); renderList();
-  $("#code").value = makeCode();
 }
 
 function setYear(y) {
   if (!(y >= 2000 && y <= 2200)) return;
-  S = { year: y, start: y + "-01-01", years: S.years || 1, days: 0 };
-  S.days = daysForYears(S.start, S.years);
+  S.year = y; S.start = y + "-01-01";
+  if (S.custom) {
+    const d = customDurationDays(S.customValue, S.customUnit, S.start);
+    if (d) S.days = d;
+  } else S.days = daysForYears(S.start, S.years || 1);
   saveSettings(); renderAll();
+}
+function applyCustomDuration() {
+  const value = parseInt($("#customValue").value, 10);
+  const unit = $("#customUnit").value === "dias" ? "dias" : "anos";
+  const days = customDurationDays(value, unit, S.start);
+  if (!days) {
+    toast(unit === "dias" ? "Use de 30 a 3653 dias" : "Use de 1 a 10 anos");
+    renderAll(); return;
+  }
+  S.custom = true; S.customValue = value; S.customUnit = unit;
+  S.days = days;
+  S.years = unit === "anos" ? value : Math.max(1, Math.round(days / 365));
+  saveSettings(); renderAll();
+  toast("Duração: " + (unit === "dias" ? value + " dias" : value + (value === 1 ? " ano" : " anos")));
 }
 $("#year").addEventListener("change", function () { setYear(parseInt(this.value, 10)); });
 $("#years").addEventListener("change", function () {
+  if (this.value === "custom") {
+    $("#customRow").hidden = false; $("#customHint").hidden = false;
+    applyCustomDuration();
+    return;
+  }
+  S.custom = false;
   S.years = clampYears(this.value);
   S.days = daysForYears(S.start, S.years);
   saveSettings(); renderAll();
 });
+$("#customValue").addEventListener("change", applyCustomDuration);
+$("#customUnit").addEventListener("change", applyCustomDuration);
 $("#start").addEventListener("change", function () {
   if (!this.value) return;
-  S.start = this.value; S.year = parseIso(this.value).getFullYear(); S.days = daysForYears(S.start, S.years); saveSettings(); renderAll();
+  S.start = this.value; S.year = parseIso(this.value).getFullYear();
+  if (S.custom) {
+    const d = customDurationDays(S.customValue, S.customUnit, S.start);
+    if (d) S.days = d;
+  } else S.days = daysForYears(S.start, S.years);
+  saveSettings(); renderAll();
 });
-$("#reset").addEventListener("click", function () { S.years = 1; setYear(S.year); toast("Plano de 1 ano, desde janeiro"); });
 $("#bibliaCount").value = bibliaBase;
 $("#bibliaCount").addEventListener("change", function () {
   const n = parseInt(this.value, 10);
@@ -1131,7 +1405,6 @@ $("#bibliaCount").addEventListener("change", function () {
   this.value = bibliaBase;
   lsSet("plano:biblia-base", String(bibliaBase));
   renderStats();
-  $("#code").value = makeCode();
   toast("Registro atualizado: " + totalBibliaLida() + (totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro"));
 });
 $("#theme").value = themeChoice;
@@ -1140,6 +1413,20 @@ $("#theme").addEventListener("change", function () {
   try { localStorage.setItem("plano:theme", themeChoice); } catch (e) {}
   applyTheme(themeChoice);
   toast(themeChoice === "dark" ? "Tema escuro" : themeChoice === "light" ? "Tema claro" : "Tema automático");
+});
+$("#colorChoice").value = colorChoice;
+$("#colorChoice").addEventListener("change", function () {
+  colorChoice = this.value;
+  try { localStorage.setItem("plano:color", colorChoice); } catch (e) {}
+  applyColor(colorChoice);
+  toast("Cor do aplicativo atualizada");
+});
+$("#weekStart").value = String(weekStart);
+$("#weekStart").addEventListener("change", function () {
+  weekStart = this.value === "1" ? 1 : 0;
+  try { localStorage.setItem("plano:week-start", String(weekStart)); } catch (e) {}
+  renderList();
+  toast(weekStart === 1 ? "Semana começando na segunda-feira" : "Semana começando no domingo");
 });
 $("#progressMode").addEventListener("change", function () {
   progressMode = this.value;
@@ -1151,30 +1438,53 @@ $("#recoveryPref").addEventListener("change", function () {
   lsSet("plano:recovery-pref", recoveryPref);
   renderRecovery();
 });
-function restartPlan() {
+function restartPlan(keepCounter) {
+  const wasCompleted = completedPlans.has(planKey());
+  const plan = restartCounterPlan(keepCounter, wasCompleted);
   readCh = new Set();
   schedule = baseSchedule();
   completedPlans.delete(planKey());
+  if (plan.zeroAll) {
+    bibliaBase = 0;
+    completedPlans = new Set();
+    lsSet("plano:biblia-base", "0");
+    $("#bibliaCount").value = 0;
+  } else if (plan.baseDelta) {
+    // Manter o contador: a conclusão deste plano vira registro permanente,
+    // para o total de Bíblias lidas não diminuir ao reiniciar.
+    bibliaBase += plan.baseDelta;
+    lsSet("plano:biblia-base", String(bibliaBase));
+    $("#bibliaCount").value = bibliaBase;
+  }
   lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
   lsRemove(oldDoneKey());
   saveState();
   renderAll();
-  toast("Plano reiniciado: progresso apagado e contador corrigido");
+  toast(plan.zeroAll
+    ? "Plano reiniciado e contador zerado"
+    : "Plano reiniciado: progresso apagado, contador mantido em " + totalBibliaLida());
+}
+function closeRestartDialog() {
+  const dlg = $("#restartDialog");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
 }
 $("#restartPlan").addEventListener("click", function () {
+  const total = totalBibliaLida();
+  const askCounter = total > 0;
+  $("#restartText").textContent = askCounter
+    ? "Isso apaga todas as marcações de leitura deste plano. Você tem " + total + (total === 1 ? " Bíblia lida" : " Bíblias lidas") + " por inteiro no contador: quer manter esse registro ou zerar o contador também? Não apaga seu tema nem suas preferências. Não dá para desfazer."
+    : "Isso apaga todas as marcações de leitura deste plano. Não apaga seu tema nem suas preferências. Não dá para desfazer.";
+  $("#restartConfirm").hidden = askCounter;
+  $("#restartKeep").hidden = !askCounter;
+  $("#restartZero").hidden = !askCounter;
   const dlg = $("#restartDialog");
   if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
   else dlg.setAttribute("open", "");
 });
-$("#restartCancel").addEventListener("click", function () {
-  const dlg = $("#restartDialog");
-  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
-});
-$("#restartConfirm").addEventListener("click", function () {
-  const dlg = $("#restartDialog");
-  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
-  restartPlan();
-});
+$("#restartCancel").addEventListener("click", closeRestartDialog);
+$("#restartConfirm").addEventListener("click", function () { closeRestartDialog(); restartPlan(true); });
+$("#restartKeep").addEventListener("click", function () { closeRestartDialog(); restartPlan(true); });
+$("#restartZero").addEventListener("click", function () { closeRestartDialog(); restartPlan(false); });
 // Tirar uma conclusão registrada do contador, sem apagar o progresso atual.
 // Serve quando a conclusão errada ficou registrada sob outra configuração de
 // plano (outro ano/data/duração), caso em que reiniciar o plano atual não a alcança.
@@ -1195,7 +1505,6 @@ function removeOneCompletion() {
   completedPlans.delete(k);
   lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
   renderStats();
-  $("#code").value = makeCode();
   toast("Pronto: contador corrigido para " + totalBibliaLida() + (totalBibliaLida() === 1 ? " Bíblia lida por inteiro" : " Bíblias lidas por inteiro"));
   return true;
 }
@@ -1208,7 +1517,7 @@ $("#removeCompletion").addEventListener("click", function () {
   const canRemove = completionToRemove() !== null;
   $("#removeCompletionText").textContent = canRemove
     ? "Isso tira 1 do contador de Bíblias lidas por inteiro (de " + totalBibliaLida() + " para " + Math.max(0, totalBibliaLida() - 1) + "), corrigindo uma conclusão registrada por engano. Não apaga seu progresso atual nem suas marcações de leitura."
-    : "A única conclusão registrada é a deste plano, que está completo, então ela faz parte do contador. Se foi por engano, desmarque um dia na lista ou use “Reiniciar o plano” aqui em “Ajustar o plano” que o +1 sai do contador.";
+    : "A única conclusão registrada é a deste plano, que está completo, então ela faz parte do contador. Se foi por engano, desmarque um dia na lista ou use “Reiniciar o plano” aqui em Configurações que o +1 sai do contador.";
   $("#removeCompletionConfirm").hidden = !canRemove;
   $("#removeCompletionCancel").textContent = canRemove ? "Cancelar" : "Entendi";
   if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
@@ -1219,27 +1528,136 @@ $("#removeCompletionConfirm").addEventListener("click", function () {
   closeRemoveCompletionDialog();
   removeOneCompletion();
 });
-$("#copy").addEventListener("click", function () {
-  const ta = $("#code"); ta.select();
-  const ok = function () { toast("Código copiado"); };
-  const fb = function () { try { document.execCommand("copy"); ok(); } catch (e) { toast("Selecione o texto e copie"); } };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fb); else fb();
+// ---------- Backup em arquivo (2.2) e código antigo ----------
+// Guardar: baixa (ou compartilha) um arquivo com o progresso inteiro.
+// Restaurar: lê o arquivo escolhido ou o código antigo colado, sempre
+// pedindo confirmação antes de substituir o que está neste aparelho.
+function backupFileName() {
+  return "plano-leitura-biblia-backup-" + todayIso() + ".json";
+}
+function backupBlob() {
+  const envelope = backupEnvelope(makeBackupData(), APP_VERSION, new Date().toISOString());
+  return new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
+}
+$("#backupDownload").addEventListener("click", function () {
+  try {
+    const url = URL.createObjectURL(backupBlob());
+    const a = document.createElement("a");
+    a.href = url; a.download = backupFileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast("Arquivo de backup guardado");
+  } catch (e) { toast("Não foi possível guardar o arquivo neste aparelho"); }
+});
+(function () {
+  const btn = $("#backupShare");
+  let canShare = false;
+  try {
+    const f = new File(["{}"], backupFileName(), { type: "application/json" });
+    canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
+  } catch (e) {}
+  btn.hidden = !canShare;
+  btn.addEventListener("click", function () {
+    try {
+      const f = new File([backupBlob()], backupFileName(), { type: "application/json" });
+      navigator.share({ files: [f], title: "Backup do Plano de Leitura da Bíblia" })
+        .catch(function () {});
+    } catch (e) { toast("Compartilhar não está disponível aqui; use Guardar arquivo"); }
+  });
+})();
+
+let pendingRestore = null;
+function askRestore(data, origem) {
+  pendingRestore = data;
+  const dias = data.n, inicio = parseIso(data.s);
+  $("#restoreText").textContent =
+    "Backup " + origem + ": plano de " + dias + " dias começando em " +
+    inicio.getDate() + " de " + MONTHS[inicio.getMonth()].toLowerCase() + " de " + inicio.getFullYear() +
+    ". Restaurar substitui o plano e as marcações deste aparelho pelos do backup. Não dá para desfazer.";
+  const dlg = $("#restoreDialog");
+  if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+  else dlg.setAttribute("open", "");
+}
+function closeRestoreDialog() {
+  const dlg = $("#restoreDialog");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
+}
+$("#restoreCancel").addEventListener("click", function () { pendingRestore = null; closeRestoreDialog(); });
+$("#restoreConfirm").addEventListener("click", function () {
+  const data = pendingRestore; pendingRestore = null; closeRestoreDialog();
+  if (data) restoreData(data);
+});
+$("#backupFile").addEventListener("change", function () {
+  const file = this.files && this.files[0];
+  this.value = "";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    const data = parseBackupText(String(reader.result || ""));
+    if (!data) { toast("Esse arquivo não é um backup do aplicativo"); return; }
+    askRestore(data, "do arquivo");
+  };
+  reader.onerror = function () { toast("Não foi possível ler esse arquivo"); };
+  reader.readAsText(file);
 });
 $("#restore").addEventListener("click", function () {
   const raw = $("#restoreCode").value.trim();
-  if (!raw) { toast("Cole o código do outro aparelho primeiro"); $("#restoreCode").focus(); return; }
+  if (!raw) { toast("Cole o código antigo primeiro"); $("#restoreCode").focus(); return; }
+  const data = parseBackupText(raw);
+  if (!data) { toast("Código inválido"); return; }
+  askRestore(data, "do código antigo");
+});
+
+// Aplica os dados restaurados. Aceita o backup novo (v3), o código da
+// 2.0/2.1 (v2, capítulos lidos) e o código mais antigo (dias marcados).
+function restoreData(o) {
   try {
-    const o = JSON.parse(raw);
-    if (!o || typeof o.s !== "string" || !(o.n >= 240 && o.n <= 1500)) throw new Error("x");
-    S = { year: parseIso(o.s).getFullYear(), start: o.s, days: o.n, years: o.a ? clampYears(o.a) : clampYears(Math.round(o.n / 365)) };
+    if (!validRestoreData(o)) throw new Error("x");
+    S = {
+      year: parseIso(o.s).getFullYear(), start: o.s, days: o.n,
+      years: o.a ? clampYears(o.a) : clampYears(Math.round(o.n / 365)),
+      custom: !!o.cu || clampYears(o.a) > 3,
+      customValue: (o.cv >= 1) ? o.cv : 4,
+      customUnit: o.cun === "dias" ? "dias" : "anos"
+    };
     if (typeof o.b === "number" && o.b >= -999 && o.b <= 999) { bibliaBase = o.b; lsSet("plano:biblia-base", String(bibliaBase)); $("#bibliaCount").value = bibliaBase; }
     if (Array.isArray(o.c)) { completedPlans = new Set(o.c.filter(function (x) { return typeof x === "string"; })); lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans))); }
     if (Array.isArray(o.ch)) {
-      // Código novo (2.0): capítulos lidos.
+      // Capítulos/trechos lidos (2.0 em diante).
       lsSet(chaptersKey(), JSON.stringify(o.ch.filter(function (x) { return typeof x === "string"; })));
-      if (o.sch && Array.isArray(o.sch.entries)) lsSet(scheduleKey(), JSON.stringify(o.sch));
-      if (typeof o.pref === "string") { recoveryPref = o.pref; lsSet("plano:recovery-pref", recoveryPref); }
-      if (typeof o.pm === "string") { progressMode = o.pm; lsSet("plano:progress-mode", progressMode); }
+      let scheduleOk = false;
+      if (o.sch && Array.isArray(o.sch.entries) && o.sch.entries.length) {
+        const atomCount = atomsFor(S.days).atoms.length;
+        const entryOk = function (e) {
+          return e && typeof e.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.d) &&
+            Number.isInteger(e.i) && Number.isInteger(e.j) && e.i >= 0 && e.j > e.i && e.j <= atomCount;
+        };
+        scheduleOk = o.sch.entries.every(entryOk) &&
+          ["normal", "diluir", "empurrar", "ajustado"].indexOf(o.sch.mode) >= 0 &&
+          (o.sch.recoveryUntil === null || o.sch.recoveryUntil === undefined ||
+            (typeof o.sch.recoveryUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.sch.recoveryUntil))) &&
+          (o.sch.undo === null || o.sch.undo === undefined ||
+            (o.sch.undo && Array.isArray(o.sch.undo.entries) && o.sch.undo.entries.every(entryOk)));
+      }
+      if (scheduleOk) lsSet(scheduleKey(), JSON.stringify(o.sch));
+      else lsRemove(scheduleKey());
+      if (["", "diluir", "empurrar"].indexOf(o.pref) >= 0) { recoveryPref = o.pref; lsSet("plano:recovery-pref", recoveryPref); }
+      if (["plano", "livro", "numeros"].indexOf(o.pm) >= 0) { progressMode = o.pm; lsSet("plano:progress-mode", progressMode); }
+      if (["auto", "light", "dark"].indexOf(o.th) >= 0) {
+        themeChoice = o.th;
+        try { localStorage.setItem("plano:theme", themeChoice); } catch (e) {}
+        applyTheme(themeChoice); $("#theme").value = themeChoice;
+      }
+      if (["padrao", "vinho", "carvao", "azul", "malva", "conhaque"].indexOf(o.col) >= 0) {
+        colorChoice = o.col;
+        try { localStorage.setItem("plano:color", colorChoice); } catch (e) {}
+        applyColor(colorChoice); $("#colorChoice").value = colorChoice;
+      }
+      if (o.ws === 0 || o.ws === 1) {
+        weekStart = o.ws;
+        try { localStorage.setItem("plano:week-start", String(weekStart)); } catch (e) {}
+        $("#weekStart").value = String(weekStart);
+      }
     } else if (Array.isArray(o.d)) {
       // Código antigo: dias marcados. Converte para capítulos, sem perder nada.
       const plan = planFor(S.days), AT = atoms(), set = new Set();
@@ -1248,12 +1666,26 @@ $("#restore").addEventListener("click", function () {
         if (seg) for (let k = seg.i; k < seg.j; k++) set.add(atomKey(AT[k]));
       });
       lsSet(chaptersKey(), JSON.stringify(Array.from(set)));
+      lsRemove(scheduleKey());
     } else throw new Error("x");
     saveSettings(); renderAll(); $("#restoreCode").value = ""; toast("Progresso restaurado");
-  } catch (e) { toast("Código inválido"); }
+  } catch (e) { toast("Não foi possível restaurar esse backup"); }
+}
+
+// Imprimir / salvar em PDF: abre todos os meses e chama a impressão do
+// aparelho (onde dá para escolher "Salvar como PDF").
+$("#printBtn").addEventListener("click", function () {
+  const boxes = Array.from(document.querySelectorAll("details.monthbox"));
+  const before = boxes.map(function (d) { return d.open; });
+  boxes.forEach(function (d) { d.open = true; });
+  window.onafterprint = function () {
+    boxes.forEach(function (d, k) { d.open = before[k]; });
+    window.onafterprint = null;
+  };
+  setTimeout(function () { window.print(); }, 60);
 });
 
-// O painel "Ajustar o plano" fecha sozinho apenas muito depois de já ter
+// O painel de Configurações fecha sozinho apenas muito depois de já ter
 // desaparecido da tela ao rolar para baixo: o fim dele precisa estar mais de
 // uma altura de tela acima do topo (folga generosa de propósito). Assim a
 // pessoa consegue rolar até o fim do painel e usar as opções com calma, sem
@@ -1309,7 +1741,7 @@ $("#whatsnewBtn").addEventListener("click", showWhatsNew);
 
 renderAll();
 if (lsGet("plano:seen-version") !== APP_VERSION) {
-  // Quem já usava o aplicativo vê as novidades da 2.1.1 uma vez só;
+  // Quem já usava o aplicativo vê as novidades da 2.2 uma vez só;
   // quem está chegando agora não recebe pop-up. Depois, fica em "O que há de novo".
   if (hadExistingData) showWhatsNew();
   else lsSet("plano:seen-version", APP_VERSION);

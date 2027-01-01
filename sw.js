@@ -13,7 +13,12 @@
 // porcentagem honesta, mês/livro atuais no topo, faixa de semana,
 // nome completo e ícone novo. A lógica de guardar arquivo por
 // arquivo continua a mesma da 2.1.
-const CACHE = "plano-leitura-biblia-v10";
+//
+// 2.2: cache novo (v11) — Configurações num lugar só, backup em
+// arquivo (código antigo continua restaurável), duração livre,
+// cor do aplicativo, semana começando na segunda, reiniciar
+// perguntando pelo contador e imprimir/PDF. Sem lembrete diário.
+const CACHE = "plano-leitura-biblia-v11";
 const ESSENCIAIS = ["./", "./index.html"];
 const ARQUIVOS = ESSENCIAIS.concat([
   "./manifest.webmanifest",
