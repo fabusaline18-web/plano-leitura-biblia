@@ -164,6 +164,7 @@
   .bookhead { margin: 12px 0 2px; font: 700 1rem var(--font-head); }
   .codelabel { font-size: .9rem; font-weight: 600; margin: 0; }
   #backToday { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); z-index: 5; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  [hidden] { display: none !important; }
   #backToday[hidden] { display: none; }
   div.day {
     display: grid; grid-template-columns: 28px 78px minmax(0, 1fr); align-items: center; gap: 10px;
@@ -355,6 +356,11 @@
 </dialog>
 <dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
   <h2 id="whatsnewTitle">O que há de novo</h2>
+  <h3>Atualização 2.2.2</h3>
+  <ul>
+    <li><strong>“Quanto tempo” só quando faz sentido:</strong> os campos de outra duração agora só aparecem quando você escolhe “Outra duração…” — antes eles ficavam visíveis e clicáveis mesmo com 1, 2 ou 3 anos escolhidos, o que confundia.</li>
+    <li><strong>Aviso ao mexer no plano no meio da leitura:</strong> se já há leitura marcada e você mudar o ano, a duração ou a data de começo, o aplicativo avisa antes e pede confirmação, para ninguém trocar o plano sem querer.</li>
+  </ul>
   <h3>Atualização 2.2.1</h3>
   <ul>
     <li><strong>Cor continua sendo a cor no tema escuro:</strong> o vinho não vira mais rosa no escuro — continua vinho, só um pouco mais vivo para não sumir no fundo. Vale para todas as cores.</li>
@@ -403,6 +409,14 @@
     <li><strong>Atraso grande, sem bronca:</strong> se ficar um tempo sem ler, o aplicativo oferece ajustar o plano para terminar no fim do ano que vem, com a leitura mais leve.</li>
   </ul>
   <div class="dialog-foot"><button class="btn" id="whatsnewClose" type="button">Entendi</button></div>
+</dialog>
+<dialog class="app-dialog" id="planChangeDialog" aria-labelledby="planChangeTitle">
+  <h2 id="planChangeTitle">Mexer no plano de leitura?</h2>
+  <p>Você está mexendo no seu plano de leitura, e já tem leitura marcada nele. Isso afetará a sua leitura atual: o plano muda e as marcações deste plano ficam guardadas do jeito que estão, sem passar para o plano novo.</p>
+  <div class="btns">
+    <button class="btn ghost small" id="planChangeCancel" type="button">Cancelar, não mexer</button>
+    <button class="btn small" id="planChangeConfirm" type="button">Sim, mexer no plano</button>
+  </div>
 </dialog>
 <dialog class="app-dialog" id="restartDialog" aria-labelledby="restartTitle">
   <h2 id="restartTitle">Reiniciar este plano?</h2>
@@ -731,7 +745,7 @@ function planRange(days, i0, j0, nDays) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
-const APP_VERSION = "2.2.1";
+const APP_VERSION = "2.2.2";
 
 //<PROGRESSO
 // Porcentagem honesta (2.1.1): uma casa decimal, e o arredondamento nunca
@@ -1445,6 +1459,39 @@ function renderAll() {
   renderRecovery(); renderToday(); renderStats(); renderList();
 }
 
+// Aviso ao mexer no plano no meio da leitura (2.2.2, pedido do Fábio):
+// com leitura marcada, mudar ano, duração ou data de começo pede
+// confirmação antes, porque isso afeta a leitura atual. Sem marcação
+// nenhuma, aplica direto, sem aviso.
+let pendingPlanChange = null;
+function temLeituraMarcada() { return readCh.size > 0; }
+function confirmPlanChange(applyFn) {
+  if (!temLeituraMarcada()) { applyFn(); return; }
+  pendingPlanChange = applyFn;
+  const dlg = $("#planChangeDialog");
+  if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+  else dlg.setAttribute("open", "");
+}
+function closePlanChangeDialog() {
+  const dlg = $("#planChangeDialog");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
+}
+$("#planChangeCancel").addEventListener("click", function () {
+  pendingPlanChange = null;
+  closePlanChangeDialog();
+  renderAll();
+  toast("Plano mantido como estava");
+});
+$("#planChangeConfirm").addEventListener("click", function () {
+  const fn = pendingPlanChange;
+  pendingPlanChange = null;
+  closePlanChangeDialog();
+  if (fn) fn();
+});
+$("#planChangeDialog").addEventListener("close", function () {
+  if (pendingPlanChange) { pendingPlanChange = null; renderAll(); }
+});
+
 function setYear(y) {
   if (!(y >= 2000 && y <= 2200)) return;
   S.year = y; S.start = y + "-01-01";
@@ -1468,28 +1515,35 @@ function applyCustomDuration() {
   saveSettings(); renderAll();
   toast("Duração: " + (unit === "dias" ? value + " dias" : value + (value === 1 ? " ano" : " anos")));
 }
-$("#year").addEventListener("change", function () { setYear(parseInt(this.value, 10)); });
+$("#year").addEventListener("change", function () { const y = parseInt(this.value, 10); if (y === S.year) return; confirmPlanChange(function () { setYear(y); }); });
 $("#years").addEventListener("change", function () {
   if (this.value === "custom") {
     $("#customRow").hidden = false; $("#customHint").hidden = false;
-    applyCustomDuration();
+    confirmPlanChange(applyCustomDuration);
     return;
   }
-  S.custom = false;
-  S.years = clampYears(this.value);
-  S.days = daysForYears(S.start, S.years);
-  saveSettings(); renderAll();
+  const years = clampYears(this.value);
+  if (!S.custom && years === S.years) return;
+  confirmPlanChange(function () {
+    S.custom = false;
+    S.years = years;
+    S.days = daysForYears(S.start, S.years);
+    saveSettings(); renderAll();
+  });
 });
-$("#customValue").addEventListener("change", applyCustomDuration);
-$("#customUnit").addEventListener("change", applyCustomDuration);
+$("#customValue").addEventListener("change", function () { confirmPlanChange(applyCustomDuration); });
+$("#customUnit").addEventListener("change", function () { confirmPlanChange(applyCustomDuration); });
 $("#start").addEventListener("change", function () {
-  if (!this.value) return;
-  S.start = this.value; S.year = parseIso(this.value).getFullYear();
-  if (S.custom) {
-    const d = customDurationDays(S.customValue, S.customUnit, S.start);
-    if (d) S.days = d;
-  } else S.days = daysForYears(S.start, S.years);
-  saveSettings(); renderAll();
+  if (!this.value || this.value === S.start) return;
+  const start = this.value;
+  confirmPlanChange(function () {
+    S.start = start; S.year = parseIso(start).getFullYear();
+    if (S.custom) {
+      const d = customDurationDays(S.customValue, S.customUnit, S.start);
+      if (d) S.days = d;
+    } else S.days = daysForYears(S.start, S.years);
+    saveSettings(); renderAll();
+  });
 });
 $("#bibliaCount").value = bibliaBase;
 $("#bibliaCount").addEventListener("change", function () {
