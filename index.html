@@ -94,11 +94,10 @@
   .minibar { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
   .minibar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
   .late { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: .9rem; }
-  details.box { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-  details.box > .inner { padding: 0 16px 16px; display: grid; gap: 12px; }
-  /* Engrenagem de Configurações no topo (2.2.1): botão redondo do lado
-     do nome do aplicativo, que nem aplicativo normal. Tocar abre e fecha
-     o painel de Configurações logo abaixo do progresso. */
+  /* Configurações são um menu (2.2.1, pedido do Fábio): a engrenagem no
+     topo, do lado do nome do aplicativo, abre uma janelinha por cima da
+     tela — no celular ocupa a tela, no tablet é uma aba lateral. Embaixo
+     do progresso começam os meses; nada de painel no meio da página. */
   header.topo { display: flex; align-items: flex-start; gap: 12px; }
   header.topo .titulo { flex: 1; min-width: 0; }
   #gearBtn {
@@ -112,15 +111,29 @@
   #gearBtn[aria-expanded="true"] svg { transform: rotate(90deg); }
   #gearBtn:active { background: var(--accent-soft); }
   #gearBtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  details.box > summary.cfg-head {
-    list-style: none; cursor: pointer; min-height: 48px; padding: 12px 16px;
-    display: flex; align-items: center; gap: 10px;
-    font: 600 1rem var(--font-body); color: var(--fg);
-    border-radius: 12px; user-select: none; -webkit-tap-highlight-color: transparent;
+  dialog#settings {
+    border: none; padding: 0; background: var(--surface); color: var(--fg);
+    width: min(100vw, 520px); max-width: 100vw; height: 100dvh; max-height: 100dvh;
+    margin: 0 0 0 auto; overflow-y: auto; overscroll-behavior: contain;
+    box-shadow: -8px 0 32px rgba(0,0,0,.25);
   }
-  details.box > summary.cfg-head::-webkit-details-marker { display: none; }
-  details.box > summary.cfg-head .cfg-label { flex: 1; }
-  details.box > summary.cfg-head .cfg-state { color: var(--muted); font-size: .85rem; font-weight: 500; }
+  dialog#settings::backdrop { background: rgba(0,0,0,.45); }
+  @media (max-width: 560px) { dialog#settings { width: 100vw; } }
+  .cfg-topo {
+    position: sticky; top: 0; z-index: 2; background: var(--surface);
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cfg-topo h2 { font: 700 1.2rem var(--font-head); margin: 0; flex: 1; }
+  #cfgClose {
+    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    appearance: none; border: 1px solid var(--line); background: var(--bg);
+    color: var(--fg); font-size: 1.15rem; cursor: pointer; display: grid; place-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #cfgClose:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  dialog#settings .inner { padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 28px); display: grid; gap: 12px; }
   @media (prefers-reduced-motion: reduce) { #gearBtn svg { transition: none; } }
   label.f { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
   input[type=number], input[type=date], textarea, select {
@@ -214,7 +227,7 @@
       <h1>Plano de Leitura da Bíblia</h1>
       <p class="sub" id="sub">Capítulos equilibrados pelo tamanho</p>
     </div>
-    <button id="gearBtn" type="button" aria-label="Configurações" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <button id="gearBtn" type="button" aria-label="Configurações" aria-expanded="false" aria-haspopup="dialog" aria-controls="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
 
   <section id="recovery" aria-live="polite" hidden></section>
@@ -229,8 +242,12 @@
     <div class="late" id="late" hidden></div>
   </section>
 
-  <details class="box" id="settings">
-    <summary class="cfg-head"><span class="cfg-label">Configurações</span><span class="cfg-state" id="cfgState">toque para fechar</span></summary>
+
+  <div id="months"></div>
+  <p class="foot">As leituras seguem a ordem dos livros. O Salmo 119 é dividido em partes conforme a duração do plano e um dia nunca mistura o fim de um livro com o começo de outro, a não ser que sejam livros curtos lidos por inteiro.</p>
+</div>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="cfg-topo"><h2 id="settingsTitle">Configurações</h2><button id="cfgClose" type="button" aria-label="Fechar Configurações">✕</button></div>
     <div class="inner">
       <p class="cfg-title">O plano</p>
       <div class="row2">
@@ -335,17 +352,13 @@
         <button class="btn ghost small" id="whatsnewBtn" type="button">O que há de novo</button>
       </div>
     </div>
-  </details>
-
-  <div id="months"></div>
-  <p class="foot">As leituras seguem a ordem dos livros. O Salmo 119 é dividido em partes conforme a duração do plano e um dia nunca mistura o fim de um livro com o começo de outro, a não ser que sejam livros curtos lidos por inteiro.</p>
-</div>
+</dialog>
 <dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
   <h2 id="whatsnewTitle">O que há de novo</h2>
   <h3>Atualização 2.2.1</h3>
   <ul>
     <li><strong>Cor continua sendo a cor no tema escuro:</strong> o vinho não vira mais rosa no escuro — continua vinho, só um pouco mais vivo para não sumir no fundo. Vale para todas as cores.</li>
-    <li><strong>Engrenagem de Configurações no topo:</strong> do lado do nome do aplicativo, que nem aplicativo normal. Toque na engrenagem para abrir e fechar as Configurações — a setinha igual à dos meses saiu.</li>
+    <li><strong>Configurações viraram menu:</strong> a engrenagem no topo, do lado do nome do aplicativo, abre as Configurações numa janelinha por cima da tela, que nem aplicativo normal. O painel que ficava no meio da página, entre o progresso e os meses, saiu — embaixo do progresso já começam os meses.</li>
     <li><strong>Plano novo sozinho na virada:</strong> terminou o plano, chegou a 100%, e o período acabou? Ao abrir o aplicativo, ele já mostra o plano novo, limpinho, começando do Gênesis — sem precisar desmarcar caixinha por caixinha. A Bíblia lida por inteiro continua registrada no contador. Quem ainda não terminou não é mexido: o plano atrasado continua onde está, do mesmo jeito de sempre.</li>
   </ul>
   <h3>Atualização 2.2</h3>
@@ -1765,51 +1778,39 @@ $("#printBtn").addEventListener("click", function () {
   setTimeout(function () { window.print(); }, 60);
 });
 
-// O painel de Configurações fecha sozinho apenas muito depois de já ter
-// desaparecido da tela ao rolar para baixo: o fim dele precisa estar mais de
-// uma altura de tela acima do topo (folga generosa de propósito). Assim a
-// pessoa consegue rolar até o fim do painel e usar as opções com calma, sem
-// ele fechar na cara. Na dúvida, demora mais a fechar, nunca fecha cedo.
-// Também nunca fecha enquanto a pessoa está mexendo nas opções.
+// Configurações são um menu (2.2.1): a engrenagem no topo abre a
+// janelinha por cima da tela; fecha no X, tocando fora ou com Esc, e a
+// página continua exatamente onde estava.
 function panelForaDaTela(bottom, viewportHeight) {
   const folga = Math.max(800, (viewportHeight || 0) + 200);
   return bottom < -folga;
 }
 (function () {
   const panel = $("#settings");
-  let lastInteract = 0;
   const gear = $("#gearBtn");
   function syncGear() {
     if (gear) gear.setAttribute("aria-expanded", panel.open ? "true" : "false");
-    const st = $("#cfgState");
-    if (st) st.textContent = panel.open ? "toque para fechar" : "toque para abrir";
   }
-  panel.addEventListener("toggle", function () {
-    if (panel.open) lastInteract = Date.now();
+  function abrir() {
+    if (typeof panel.showModal === "function") { if (!panel.open) panel.showModal(); }
+    else panel.setAttribute("open", "");
     syncGear();
-  });
+  }
+  function fechar() {
+    if (typeof panel.close === "function" && panel.open) panel.close();
+    else panel.removeAttribute("open");
+    syncGear();
+  }
   if (gear) gear.addEventListener("click", function () {
-    panel.open = !panel.open;
-    syncGear();
-    if (panel.open) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (panel.open) fechar(); else abrir();
   });
+  const closeBtn = $("#cfgClose");
+  if (closeBtn) closeBtn.addEventListener("click", fechar);
+  panel.addEventListener("click", function (ev) {
+    if (ev.target === panel) fechar();
+  });
+  panel.addEventListener("close", syncGear);
   syncGear();
-  ["pointerdown", "focusin", "change", "input"].forEach(function (ev) {
-    panel.addEventListener(ev, function () { lastInteract = Date.now(); });
-  });
-  window.addEventListener("scroll", function () {
-    if (!panel.open) return;
-    if (Date.now() - lastInteract < 900) return;
-    if (!panelForaDaTela(panel.getBoundingClientRect().bottom, window.innerHeight)) return;
-    // Fecha compensando a rolagem, para o conteúdo visível não dar um salto:
-    // o painel está acima da tela, então encolher a página deslocaria tudo.
-    // Se o navegador já compensou sozinho (scroll anchoring), não mexe de novo.
-    const yBefore = window.scrollY, hBefore = panel.offsetHeight;
-    panel.open = false;
-    const delta = hBefore - panel.offsetHeight;
-    const desired = Math.max(0, yBefore - delta);
-    if (Math.abs(window.scrollY - desired) > 1) window.scrollTo(0, desired);
-  }, { passive: true });
 })();
 
 // Pop-up de novidades: uma vez só na primeira abertura após atualizar.
