@@ -173,11 +173,32 @@
   div.day .d { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.2; }
   div.day .d b { display: block; color: var(--fg); font-size: .95rem; }
   div.day .r { overflow-wrap: anywhere; }
-  div.day.done .r { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
-  div.day.is-today { background: var(--accent-soft); border-radius: 8px; border-bottom-color: transparent; }
+  /* Dia já lido (2.2.3, pedido do Fábio): sem riscado atravessando o
+     texto. Quem diz "já li" é a caixinha marcada na cor do aplicativo e
+     o texto apagadinho, mas legível. */
+  div.day.done .r { color: var(--muted); }
+  div.day.done .d { opacity: .75; }
+  /* Dia de hoje (2.2.3): fundo clarinho da cor escolhida, barrinha
+     lateral grossa e etiquetinha HOJE, para não brigar com a faixa forte
+     da semana, que continua sozinha no papel de título. */
+  div.day.is-today {
+    background: var(--accent-soft); border-radius: 8px; border-bottom-color: transparent;
+    box-shadow: inset 5px 0 0 var(--accent); padding-left: 12px;
+  }
   div.day.is-today .d b { color: var(--accent); }
+  .today-tag {
+    display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px;
+    background: var(--accent); color: var(--accent-fg);
+    font-size: .68rem; font-weight: 800; letter-spacing: .08em; vertical-align: 2px;
+  }
 
-  a.reading-link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  /* Link da leitura (2.2.3): sem sublinhado; uma setinha viradinha depois
+     do texto indica que toca e abre em outro lugar (JW Library/jw.org). */
+  a.reading-link { color: inherit; text-decoration: none; }
+  a.reading-link .ext {
+    color: var(--accent); font-size: .78em; margin-left: 3px;
+    display: inline-block; transform: translateY(-1px);
+  }
   a.reading-link:hover, a.reading-link:focus-visible { color: var(--accent); }
   /* Aviso de atraso: fixo no topo, sem botão de fechar, sem trancar a tela. */
   #recovery { position: sticky; top: 8px; z-index: 6; background: var(--warn-soft); border: 1px solid var(--warn); border-radius: 12px; padding: 14px 16px; margin-top: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
@@ -218,6 +239,7 @@
     details.monthbox { border: none; break-inside: avoid-page; }
     div.day { break-inside: avoid; }
     a.reading-link { text-decoration: none; }
+    a.reading-link .ext, .today-tag { display: none !important; }
   }
 </style>
 </head>
@@ -356,6 +378,13 @@
 </dialog>
 <dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
   <h2 id="whatsnewTitle">O que há de novo</h2>
+  <h3>Atualização 2.2.3</h3>
+  <ul>
+    <li><strong>Dia lido sem riscado:</strong> a leitura já feita não fica mais riscada atravessando o texto. Ela fica apagadinha, legível, com a caixinha marcada na cor do aplicativo.</li>
+    <li><strong>Setinha no lugar do sublinhado:</strong> depois de cada leitura, uma setinha indica que tocar ali abre a Bíblia no JW Library ou no jw.org.</li>
+    <li><strong>Dia de hoje mais claro:</strong> fundo clarinho, barrinha lateral e etiquetinha HOJE, sem brigar com a faixa da semana.</li>
+    <li><strong>Livros juntos, título junto:</strong> quando um dia junta livros curtos, o título vira um só, com os nomes lado a lado, em vez de um embaixo do outro.</li>
+  </ul>
   <h3>Atualização 2.2.2</h3>
   <ul>
     <li><strong>“Quanto tempo” só quando faz sentido:</strong> os campos de outra duração agora só aparecem quando você escolhe “Outra duração…” — antes eles ficavam visíveis e clicáveis mesmo com 1, 2 ou 3 anos escolhidos, o que confundia.</li>
@@ -745,7 +774,7 @@ function planRange(days, i0, j0, nDays) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
-const APP_VERSION = "2.2.2";
+const APP_VERSION = "2.2.3";
 
 //<PROGRESSO
 // Porcentagem honesta (2.1.1): uma casa decimal, e o arredondamento nunca
@@ -1049,6 +1078,10 @@ function renderReading(el, e) {
     a.target = "_blank"; a.rel = "noopener";
     a.className = "reading-link";
     a.textContent = segLabel(AT, k, m + 1);
+    const ext = document.createElement("span");
+    ext.className = "ext"; ext.setAttribute("aria-hidden", "true");
+    ext.textContent = "↗";
+    a.appendChild(ext);
     a.title = "Abrir no JW Library / jw.org";
     el.appendChild(a);
     first = false; k = m + 1;
@@ -1370,13 +1403,19 @@ function renderList() {
     }
     // Cabeçalho do livro onde ele começa na lista: só o nome (2.1.1).
     // A porcentagem do livro atual fica no cartão do topo, fora da lista.
+    // Quando um dia junta livros curtos (2.2.3), um cabeçalho único com os
+    // nomes juntos, em vez de títulos empilhados um embaixo do outro.
+    const novosLivros = [];
     for (let k = e.i; k < e.j; k++) {
       if (AT[k].first && !seenBooks.has(AT[k].b)) {
         seenBooks.add(AT[k].b);
-        const bh = document.createElement("div"); bh.className = "bookhead";
-        bh.textContent = BOOKS[AT[k].b][0];
-        box.appendChild(bh);
+        novosLivros.push(BOOKS[AT[k].b][0]);
       }
+    }
+    if (novosLivros.length) {
+      const bh = document.createElement("div"); bh.className = "bookhead";
+      bh.textContent = novosLivros.join(" · ");
+      box.appendChild(bh);
     }
     const row = document.createElement("div");
     row.className = "day" + (entryRead(e) ? " done" : "") + (e.d === t ? " is-today" : "");
@@ -1389,6 +1428,10 @@ function renderList() {
     const b = document.createElement("b"); b.textContent = d.getDate() + " " + MON3[d.getMonth()];
     dd.appendChild(b); dd.appendChild(document.createTextNode(WD[d.getDay()] + " · dia " + (idx + 1)));
     const r = document.createElement("span"); r.className = "r"; renderReading(r, e);
+    if (e.d === t) {
+      const tag = document.createElement("span"); tag.className = "today-tag";
+      tag.textContent = "HOJE"; r.appendChild(tag);
+    }
     row.appendChild(cb); row.appendChild(dd); row.appendChild(r);
     box.appendChild(row);
   });
