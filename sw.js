@@ -18,7 +18,11 @@
 // arquivo (código antigo continua restaurável), duração livre,
 // cor do aplicativo, semana começando na segunda, reiniciar
 // perguntando pelo contador e imprimir/PDF. Sem lembrete diário.
-const CACHE = "plano-leitura-biblia-v11";
+//
+// 2.2.1: cache novo (v12) — virada de ciclo automática: plano
+// concluído (100%) com o período terminado abre direto no plano
+// novo, limpo, sem desmarcar caixinha por caixinha.
+const CACHE = "plano-leitura-biblia-v12";
 const ESSENCIAIS = ["./", "./index.html"];
 const ARQUIVOS = ESSENCIAIS.concat([
   "./manifest.webmanifest",

@@ -95,8 +95,33 @@
   .minibar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
   .late { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: .9rem; }
   details.box { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-  details.box > summary { cursor: pointer; padding: 14px 16px; font-weight: 600; min-height: 48px; list-style-position: inside; }
   details.box > .inner { padding: 0 16px 16px; display: grid; gap: 12px; }
+  /* Engrenagem de Configurações no topo (2.2.1): botão redondo do lado
+     do nome do aplicativo, que nem aplicativo normal. Tocar abre e fecha
+     o painel de Configurações logo abaixo do progresso. */
+  header.topo { display: flex; align-items: flex-start; gap: 12px; }
+  header.topo .titulo { flex: 1; min-width: 0; }
+  #gearBtn {
+    flex: none; width: 48px; height: 48px; margin-top: 2px; border-radius: 50%;
+    appearance: none; border: 1px solid var(--line); background: var(--surface);
+    color: var(--accent); cursor: pointer; display: grid; place-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #gearBtn svg { width: 24px; height: 24px; display: block; transition: transform .35s ease; }
+  #gearBtn[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  #gearBtn[aria-expanded="true"] svg { transform: rotate(90deg); }
+  #gearBtn:active { background: var(--accent-soft); }
+  #gearBtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  details.box > summary.cfg-head {
+    list-style: none; cursor: pointer; min-height: 48px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font: 600 1rem var(--font-body); color: var(--fg);
+    border-radius: 12px; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  details.box > summary.cfg-head::-webkit-details-marker { display: none; }
+  details.box > summary.cfg-head .cfg-label { flex: 1; }
+  details.box > summary.cfg-head .cfg-state { color: var(--muted); font-size: .85rem; font-weight: 500; }
+  @media (prefers-reduced-motion: reduce) { #gearBtn svg { transition: none; } }
   label.f { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
   input[type=number], input[type=date], textarea, select {
     font: 1rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line);
@@ -160,11 +185,11 @@
   :root[data-color="azul"] { --accent: #46606e; --accent-soft: #dde7ec; }
   :root[data-color="malva"] { --accent: #7d557d; --accent-soft: #eee1ee; }
   :root[data-color="conhaque"] { --accent: #7a4a21; --accent-soft: #f1e4d3; }
-  :root[data-theme="dark"][data-color="vinho"] { --accent: #d98a9b; --accent-fg: #2a0d13; --accent-soft: #3a1d24; }
-  :root[data-theme="dark"][data-color="carvao"] { --accent: #c9d1d9; --accent-fg: #171b1f; --accent-soft: #2b3138; }
-  :root[data-theme="dark"][data-color="azul"] { --accent: #9dbecb; --accent-fg: #12242d; --accent-soft: #22353f; }
-  :root[data-theme="dark"][data-color="malva"] { --accent: #cda6cd; --accent-fg: #2a1830; --accent-soft: #37273d; }
-  :root[data-theme="dark"][data-color="conhaque"] { --accent: #dfa968; --accent-fg: #2d1c08; --accent-soft: #3d2b16; }
+  :root[data-theme="dark"][data-color="vinho"] { --accent: #a8324a; --accent-fg: #ffffff; --accent-soft: #33141d; }
+  :root[data-theme="dark"][data-color="carvao"] { --accent: #8b95a1; --accent-fg: #10141a; --accent-soft: #262d35; }
+  :root[data-theme="dark"][data-color="azul"] { --accent: #6d93a8; --accent-fg: #ffffff; --accent-soft: #1e2e38; }
+  :root[data-theme="dark"][data-color="malva"] { --accent: #a87ca8; --accent-fg: #ffffff; --accent-soft: #2e2130; }
+  :root[data-theme="dark"][data-color="conhaque"] { --accent: #b87a3a; --accent-fg: #ffffff; --accent-soft: #33220f; }
   .cfg-title { font: 700 .8rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 0; }
   details.oldcode { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
   details.oldcode > summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
@@ -173,7 +198,7 @@
   /* Botão de fechar fixo no pé dos diálogos longos, sem tampar o conteúdo. */
   .dialog-foot { position: sticky; bottom: -20px; background: var(--surface); padding: 12px 0 4px; margin-top: 8px; }
   @media print {
-    #settings, #today, #progress, #recovery, #backToday, .toast, .foot { display: none !important; }
+    #settings, #today, #progress, #recovery, #backToday, #gearBtn, .toast, .foot { display: none !important; }
     body { background: #fff; }
     .wrap { max-width: none; }
     details.monthbox { border: none; break-inside: avoid-page; }
@@ -184,9 +209,12 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Plano de Leitura da Bíblia</h1>
-    <p class="sub" id="sub">Capítulos equilibrados pelo tamanho</p>
+  <header class="topo">
+    <div class="titulo">
+      <h1>Plano de Leitura da Bíblia</h1>
+      <p class="sub" id="sub">Capítulos equilibrados pelo tamanho</p>
+    </div>
+    <button id="gearBtn" type="button" aria-label="Configurações" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
 
   <section id="recovery" aria-live="polite" hidden></section>
@@ -202,7 +230,7 @@
   </section>
 
   <details class="box" id="settings">
-    <summary>Configurações</summary>
+    <summary class="cfg-head"><span class="cfg-label">Configurações</span><span class="cfg-state" id="cfgState">toque para fechar</span></summary>
     <div class="inner">
       <p class="cfg-title">O plano</p>
       <div class="row2">
@@ -314,6 +342,12 @@
 </div>
 <dialog class="app-dialog" id="whatsnew" aria-labelledby="whatsnewTitle">
   <h2 id="whatsnewTitle">O que há de novo</h2>
+  <h3>Atualização 2.2.1</h3>
+  <ul>
+    <li><strong>Cor continua sendo a cor no tema escuro:</strong> o vinho não vira mais rosa no escuro — continua vinho, só um pouco mais vivo para não sumir no fundo. Vale para todas as cores.</li>
+    <li><strong>Engrenagem de Configurações no topo:</strong> do lado do nome do aplicativo, que nem aplicativo normal. Toque na engrenagem para abrir e fechar as Configurações — a setinha igual à dos meses saiu.</li>
+    <li><strong>Plano novo sozinho na virada:</strong> terminou o plano, chegou a 100%, e o período acabou? Ao abrir o aplicativo, ele já mostra o plano novo, limpinho, começando do Gênesis — sem precisar desmarcar caixinha por caixinha. A Bíblia lida por inteiro continua registrada no contador. Quem ainda não terminou não é mexido: o plano atrasado continua onde está, do mesmo jeito de sempre.</li>
+  </ul>
   <h3>Atualização 2.2</h3>
   <ul>
     <li><strong>Configurações num lugar só:</strong> ajustar o plano, guardar/restaurar o progresso e as preferências ficaram juntos, no botão “Configurações”.</li>
@@ -684,7 +718,7 @@ function planRange(days, i0, j0, nDays) {
 const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const MON3 = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
-const APP_VERSION = "2.2";
+const APP_VERSION = "2.2.1";
 
 //<PROGRESSO
 // Porcentagem honesta (2.1.1): uma casa decimal, e o arredondamento nunca
@@ -758,6 +792,52 @@ function customDurationDays(value, unit, startIso) {
 function restartCounterPlan(keepCounter, wasCompleted) {
   if (!keepCounter) return { zeroAll: true, baseDelta: 0 };
   return { zeroAll: false, baseDelta: wasCompleted ? 1 : 0 };
+}
+// Virada de ciclo (2.2.1): plano concluído (100%) cujo período já terminou
+// vira sozinho o plano novo, limpo, começando no dia seguinte ao fim do
+// anterior, com a mesma duração — ninguém precisa desmarcar caixinha por
+// caixinha na virada do ano. Devolve a nova data de início, ou null quando
+// não é para virar: plano não concluído, período ainda não terminou (quem
+// termina adiantado continua vendo o plano concluído até o fim do período)
+// ou a data de início não serve. Se a pessoa ficou anos sem abrir, avança
+// ciclo a ciclo até o plano atual: os ciclos pulados entram limpos, sem
+// marcar leitura que não aconteceu. Quem não concluiu nunca é virado:
+// plano atrasado continua onde está, com a recuperação de atraso de sempre.
+function nextCycleStart(startIso, days, todayIsoValue, completed) {
+  if (!completed) return null;
+  if (!(days >= 30 && days <= 3653)) return null;
+  const p = String(startIso || "").split("-");
+  const t = String(todayIsoValue || "").split("-");
+  if (p.length !== 3 || t.length !== 3) return null;
+  const start = new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0);
+  const today = new Date(+t[0], +t[1] - 1, +t[2], 12, 0, 0);
+  if (isNaN(start) || isNaN(today)) return null;
+  // Fim do período: o último dia é início + days - 1; o ciclo novo começa
+  // no dia seguinte. A duração é recalculada em cada ciclo a partir da
+  // data de início dele: plano de 1 ano começando em 1º de janeiro tem
+  // 366 dias em ano bissexto e 365 nos outros, então todo ciclo novo
+  // também começa em 1º de janeiro, sem deslizar com os anos.
+  const cycleDays = function (d) {
+    const end = new Date(d.getFullYear(), d.getMonth() + 12, d.getDate(), 12, 0, 0);
+    const oneYear = Math.round((end - d) / 86400000);
+    // Duração que é múltiplo exato de anos segue o calendário;
+    // duração em dias (ex.: 90 dias) repete o mesmo número de dias.
+    const years = Math.round(days / 365.2425);
+    if (years >= 1 && Math.abs(days - years * 365.2425) < 2) {
+      const yEnd = new Date(d.getFullYear() + years, d.getMonth(), d.getDate(), 12, 0, 0);
+      return Math.round((yEnd - d) / 86400000);
+    }
+    return days;
+  };
+  let next = new Date(start.getFullYear(), start.getMonth(), start.getDate() + cycleDays(start), 12, 0, 0);
+  if (today < next) return null;
+  while (true) {
+    const following = new Date(next.getFullYear(), next.getMonth(), next.getDate() + cycleDays(next), 12, 0, 0);
+    if (today < following) break;
+    next = following;
+  }
+  const pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
+  return next.getFullYear() + "-" + pad2(next.getMonth() + 1) + "-" + pad2(next.getDate());
 }
 // Primeiro dia da semana de uma data (0 = domingo, 1 = segunda).
 function weekStartOffset(dayOfWeek, weekStart) {
@@ -1698,7 +1778,22 @@ function panelForaDaTela(bottom, viewportHeight) {
 (function () {
   const panel = $("#settings");
   let lastInteract = 0;
-  panel.addEventListener("toggle", function () { if (panel.open) lastInteract = Date.now(); });
+  const gear = $("#gearBtn");
+  function syncGear() {
+    if (gear) gear.setAttribute("aria-expanded", panel.open ? "true" : "false");
+    const st = $("#cfgState");
+    if (st) st.textContent = panel.open ? "toque para fechar" : "toque para abrir";
+  }
+  panel.addEventListener("toggle", function () {
+    if (panel.open) lastInteract = Date.now();
+    syncGear();
+  });
+  if (gear) gear.addEventListener("click", function () {
+    panel.open = !panel.open;
+    syncGear();
+    if (panel.open) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  syncGear();
   ["pointerdown", "focusin", "change", "input"].forEach(function (ev) {
     panel.addEventListener(ev, function () { lastInteract = Date.now(); });
   });
@@ -1739,9 +1834,29 @@ $("#whatsnewBtn").addEventListener("click", showWhatsNew);
   }, { passive: true });
 })();
 
+// Virada de ciclo automática (2.2.1): se o plano guardado está concluído
+// (100%) e o período dele já terminou, abre direto no plano novo, limpo,
+// começando no dia seguinte ao fim do anterior. A conclusão do plano
+// antigo fica registrada no contador; o plano novo nasce sem marcação
+// nenhuma. Só acontece na abertura do aplicativo, uma vez por ciclo.
+(function () {
+  try {
+    loadState();
+    const done = readVerses() >= TOTAL_VERSES;
+    const nextStart = nextCycleStart(S.start, S.days, todayIso(), done);
+    if (nextStart) {
+      completedPlans.add(planKey());
+      lsSet("plano:completed-plans", JSON.stringify(Array.from(completedPlans)));
+      S.start = nextStart;
+      S.year = parseIso(nextStart).getFullYear();
+      saveSettings();
+    }
+  } catch (e) {}
+})();
+
 renderAll();
 if (lsGet("plano:seen-version") !== APP_VERSION) {
-  // Quem já usava o aplicativo vê as novidades da 2.2 uma vez só;
+  // Quem já usava o aplicativo vê as novidades da 2.2.1 uma vez só;
   // quem está chegando agora não recebe pop-up. Depois, fica em "O que há de novo".
   if (hadExistingData) showWhatsNew();
   else lsSet("plano:seen-version", APP_VERSION);
