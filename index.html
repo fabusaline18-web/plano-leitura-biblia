@@ -153,12 +153,14 @@
   }
   h3.month small { font: 500 .8rem var(--font-body); color: var(--muted); }
   .list { display: block; }
-  /* Faixa da semana bem perceptível nos dois temas (2.1.1): fundo tingido
-     da cor do aplicativo + barra lateral grossa, não um espacinho. */
+  /* Faixa da semana (2.2.3, acerto de cores pedido pelo Fábio): bloco
+     todo na cor forte escolhida, texto claro por cima, combinando com a
+     barra de progresso e com a etiqueta HOJE. A cor suave saiu dos blocos
+     grandes, onde parecia outra cor. */
   .weeksep {
     margin: 20px 0 6px; padding: 9px 12px;
-    background: var(--accent-soft); border-left: 5px solid var(--accent); border-radius: 8px;
-    color: var(--fg); font-size: .85rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    background: var(--accent); border-radius: 8px;
+    color: var(--accent-fg); font-size: .85rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
   }
   .weeksep:first-child { margin-top: 10px; }
   .bookhead { margin: 12px 0 2px; font: 700 1rem var(--font-head); }
@@ -178,14 +180,16 @@
      o texto apagadinho, mas legível. */
   div.day.done .r { color: var(--muted); }
   div.day.done .d { opacity: .75; }
-  /* Dia de hoje (2.2.3): fundo clarinho da cor escolhida, barrinha
-     lateral grossa e etiquetinha HOJE, para não brigar com a faixa forte
-     da semana, que continua sozinha no papel de título. */
-  div.day.is-today {
-    background: var(--accent-soft); border-radius: 8px; border-bottom-color: transparent;
+  /* Dia de hoje (2.2.3): sem fundo cheio disputando com a faixa da
+     semana. Só barrinha lateral grossa na cor forte, data em negrito na
+     cor e etiquetinha HOJE. Leu, apaga tudo: sem fundo, sem barrinha,
+     sem etiqueta, texto cinza legível. */
+  div.day.is-today:not(.done) {
+    border-radius: 8px; border-bottom-color: transparent;
     box-shadow: inset 5px 0 0 var(--accent); padding-left: 12px;
   }
-  div.day.is-today .d b { color: var(--accent); }
+  div.day.is-today:not(.done) .d b { color: var(--accent); }
+  div.day.done .today-tag { display: none; }
   .today-tag {
     display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px;
     background: var(--accent); color: var(--accent-fg);
@@ -384,6 +388,7 @@
     <li><strong>Setinha no lugar do sublinhado:</strong> depois de cada leitura, uma setinha indica que tocar ali abre a Bíblia no JW Library ou no jw.org.</li>
     <li><strong>Dia de hoje mais claro:</strong> fundo clarinho, barrinha lateral e etiquetinha HOJE, sem brigar com a faixa da semana.</li>
     <li><strong>Livros juntos, título junto:</strong> quando um dia junta livros curtos, o título vira um só, com os nomes lado a lado, em vez de um embaixo do outro.</li>
+    <li><strong>Cores combinando:</strong> a faixa da semana virou um bloco todo na cor escolhida, combinando com a barra de progresso, e o dia de hoje já lido perde o destaque.</li>
   </ul>
   <h3>Atualização 2.2.2</h3>
   <ul>

@@ -22,7 +22,7 @@
 // 2.2.1: cache novo (v12) — virada de ciclo automática: plano
 // concluído (100%) com o período terminado abre direto no plano
 // novo, limpo, sem desmarcar caixinha por caixinha.
-const CACHE = "plano-leitura-biblia-v14";
+const CACHE = "plano-leitura-biblia-v15";
 const ESSENCIAIS = ["./", "./index.html"];
 const ARQUIVOS = ESSENCIAIS.concat([
   "./manifest.webmanifest",
