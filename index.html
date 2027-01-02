@@ -224,11 +224,17 @@
   :root[data-color="azul"] { --accent: #46606e; --accent-soft: #dde7ec; }
   :root[data-color="malva"] { --accent: #7d557d; --accent-soft: #eee1ee; }
   :root[data-color="conhaque"] { --accent: #7a4a21; --accent-soft: #f1e4d3; }
-  :root[data-theme="dark"][data-color="vinho"] { --accent: #a8324a; --accent-fg: #ffffff; --accent-soft: #33141d; }
+  :root[data-theme="dark"][data-color="vinho"] { --accent: #8e2a3e; --accent-fg: #ffffff; --accent-soft: #33141d; }
   :root[data-theme="dark"][data-color="carvao"] { --accent: #8b95a1; --accent-fg: #10141a; --accent-soft: #262d35; }
   :root[data-theme="dark"][data-color="azul"] { --accent: #6d93a8; --accent-fg: #ffffff; --accent-soft: #1e2e38; }
   :root[data-theme="dark"][data-color="malva"] { --accent: #a87ca8; --accent-fg: #ffffff; --accent-soft: #2e2130; }
   :root[data-theme="dark"][data-color="conhaque"] { --accent: #b87a3a; --accent-fg: #ffffff; --accent-soft: #33220f; }
+  :root[data-color="vermelho"] { --accent: #c0392b; --accent-soft: #f9e2de; }
+  :root[data-color="verde"] { --accent: #2e7d4f; --accent-soft: #dff0e5; }
+  :root[data-color="amarelo"] { --accent: #b8860b; --accent-soft: #f7ecd2; }
+  :root[data-theme="dark"][data-color="vermelho"] { --accent: #d94f3d; --accent-fg: #ffffff; --accent-soft: #3a1a14; }
+  :root[data-theme="dark"][data-color="verde"] { --accent: #3fae6a; --accent-fg: #ffffff; --accent-soft: #16301f; }
+  :root[data-theme="dark"][data-color="amarelo"] { --accent: #d9a62e; --accent-fg: #2a1f05; --accent-soft: #33270e; }
   .cfg-title { font: 700 .8rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 0; }
   details.oldcode { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
   details.oldcode > summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
@@ -330,6 +336,9 @@
           <option value="azul">Azul acinzentado</option>
           <option value="malva">Malva</option>
           <option value="conhaque">Marrom conhaque</option>
+          <option value="vermelho">Vermelho</option>
+          <option value="verde">Verde</option>
+          <option value="amarelo">Amarelo</option>
         </select>
       </label>
       <label class="f" for="progressMode">Como mostrar o progresso
@@ -389,6 +398,7 @@
     <li><strong>Dia de hoje mais claro:</strong> fundo clarinho, barrinha lateral e etiquetinha HOJE, sem brigar com a faixa da semana.</li>
     <li><strong>Livros juntos, título junto:</strong> quando um dia junta livros curtos, o título vira um só, com os nomes lado a lado, em vez de um embaixo do outro.</li>
     <li><strong>Cores combinando:</strong> a faixa da semana virou um bloco todo na cor escolhida, combinando com a barra de progresso, e o dia de hoje já lido perde o destaque.</li>
+    <li><strong>Cores novas:</strong> vermelho, verde e amarelo entraram na lista de cores, cada um no tom certo para o tema claro e para o escuro.</li>
   </ul>
   <h3>Atualização 2.2.2</h3>
   <ul>
@@ -923,7 +933,7 @@ function applyTheme(choice) {
 }
 let colorChoice = "padrao";
 try { colorChoice = localStorage.getItem("plano:color") || "padrao"; } catch (e) {}
-if (["padrao", "vinho", "carvao", "azul", "malva", "conhaque"].indexOf(colorChoice) < 0) colorChoice = "padrao";
+if (["padrao", "vinho", "carvao", "azul", "malva", "conhaque", "vermelho", "verde", "amarelo"].indexOf(colorChoice) < 0) colorChoice = "padrao";
 function applyColor(choice) { document.documentElement.dataset.color = choice; }
 applyColor(colorChoice);
 let weekStart = 0;
